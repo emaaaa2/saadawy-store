@@ -12,5 +12,6 @@ import pages from './en/pages'
 import policies from './en/policies'
 import product from './en/product'
 import quiz from './en/quiz'
+import spin from './en/spin'
 
-export default { admin, cart, categories, checkout, common, errors, home, listing, nav, pages, policies, product, quiz }
+export default { admin, cart, categories, checkout, common, errors, home, listing, nav, pages, policies, product, quiz, spin }

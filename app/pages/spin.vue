@@ -1,0 +1,218 @@
+<template>
+  <div class="px-6 py-phi-4 max-w-6xl mx-auto">
+    <div class="text-center mb-phi-3">
+      <span class="inline-block text-sm font-semibold text-gold uppercase tracking-wide mb-3">{{ $t('spin.eyebrow') }}</span>
+      <h1 class="text-phi-h2 md:text-phi-h1 font-bold text-ink">{{ title }}</h1>
+    </div>
+
+    <div v-if="pending" class="flex justify-center py-20">
+      <Icon name="mdi:loading" class="text-4xl text-gold animate-spin" />
+    </div>
+
+    <div v-else-if="!wheel?.enabled" class="max-w-md mx-auto text-center bg-page border border-ink/10 rounded-2xl p-8">
+      <Icon name="mdi:gift-outline" class="text-5xl text-gold mb-3" />
+      <p class="text-ink font-semibold mb-1">{{ $t('spin.closedTitle') }}</p>
+      <p class="text-sm text-taupe mb-5">{{ $t('spin.closedText') }}</p>
+      <NuxtLink to="/" class="inline-block bg-olive text-beige px-6 py-3 rounded-full font-semibold hover:bg-gold hover:text-olive transition">
+        {{ $t('spin.backToShop') }}
+      </NuxtLink>
+    </div>
+
+    <div v-else class="grid md:grid-cols-[1.15fr_1fr] gap-10 md:gap-14 items-center">
+      <div class="flex justify-center">
+        <SpinWheel ref="wheelRef" :segments="wheel.segments" :label="$t('spin.wheelLabel')" />
+      </div>
+
+      <div class="w-full max-w-md mx-auto">
+        <!-- 1. Code -->
+        <form v-if="!customer" class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 space-y-4" @submit.prevent="checkCode">
+          <div class="text-center">
+            <Icon name="mdi:ticket-outline" class="text-4xl text-gold mb-2" />
+            <p class="text-ink font-semibold">{{ $t('spin.enterCodeTitle') }}</p>
+            <p class="text-sm text-taupe">{{ $t('spin.enterCodeText') }}</p>
+          </div>
+          <div>
+            <label for="spin-code" class="sr-only">{{ $t('spin.codeLabel') }}</label>
+            <input
+              id="spin-code"
+              v-model="code"
+              type="text"
+              dir="ltr"
+              required
+              autocomplete="off"
+              :placeholder="$t('spin.codePlaceholder')"
+              class="w-full border-2 border-dashed border-gold/60 bg-surface rounded-xl px-4 py-3 text-center text-lg font-bold tracking-widest uppercase outline-none focus:border-gold"
+            >
+          </div>
+          <p v-if="errorMessage" class="text-sm text-red-500 text-center">{{ errorMessage }}</p>
+          <button
+            type="submit"
+            :disabled="isLoading"
+            class="w-full bg-olive text-beige py-3.5 rounded-full font-semibold hover:bg-gold hover:text-olive transition disabled:opacity-50"
+          >
+            {{ isLoading ? $t('spin.checking') : $t('spin.checkCode') }}
+          </button>
+        </form>
+
+        <!-- 2. Greeting + spin -->
+        <div v-else-if="!prize" class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 text-center">
+          <p class="text-sm text-taupe mb-1">{{ $t('spin.hello') }}</p>
+          <p class="text-2xl md:text-3xl font-bold text-ink mb-3">{{ customer }} <span aria-hidden="true">🎉</span></p>
+          <p class="text-sm text-taupe mb-6">{{ $t('spin.readyText') }}</p>
+          <p v-if="errorMessage" class="text-sm text-red-500 mb-3">{{ errorMessage }}</p>
+          <button
+            type="button"
+            :disabled="isSpinning"
+            class="w-full bg-gold text-olive py-4 rounded-full text-lg font-bold hover:bg-olive hover:text-beige transition disabled:opacity-60 shadow-lg"
+            @click="spin"
+          >
+            <Icon :name="isSpinning ? 'mdi:loading' : 'mdi:ferris-wheel'" class="text-xl align-[-4px] me-1" :class="{ 'animate-spin': isSpinning }" />
+            {{ isSpinning ? $t('spin.spinning') : $t('spin.spinNow') }}
+          </button>
+          <button v-if="!isSpinning" type="button" class="mt-4 text-sm text-taupe underline hover:text-ink" @click="reset">{{ $t('spin.otherCode') }}</button>
+        </div>
+
+        <!-- 3. Prize -->
+        <div v-else class="bg-page border border-gold/40 rounded-2xl p-6 md:p-8 text-center">
+          <p class="text-sm font-semibold text-gold mb-1">{{ alreadySpun ? $t('spin.alreadyWon') : $t('spin.congrats') }}</p>
+          <p class="text-2xl font-bold text-ink mb-4">{{ customer }}</p>
+          <div v-if="prize.image" class="w-36 h-36 mx-auto rounded-2xl overflow-hidden bg-white ring-4 ring-champagne mb-4">
+            <img :src="prize.image" :alt="prizeName" class="w-full h-full object-cover" >
+          </div>
+          <p class="text-sm text-taupe">{{ $t('spin.youWon') }}</p>
+          <p class="text-lg font-bold text-ink mb-5">{{ prizeName }}</p>
+          <a
+            :href="claimLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] text-white py-3.5 rounded-full font-semibold hover:opacity-90 transition"
+          >
+            <Icon name="mdi:whatsapp" class="text-xl" />
+            {{ $t('spin.claim') }}
+          </a>
+          <p class="text-xs text-taupe mt-3">{{ $t('spin.claimHint', { code: normalizedCode }) }}</p>
+          <NuxtLink v-if="prize.slug" :to="`/product/${prize.slug}`" class="inline-block mt-4 text-sm text-ink underline hover:text-gold">
+            {{ $t('spin.viewProduct') }}
+          </NuxtLink>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win popup -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div v-if="showWin" class="fixed inset-0 z-[150] flex items-center justify-center p-4" @click.self="showWin = false">
+          <div class="absolute inset-0 bg-black/55" @click="showWin = false"/>
+          <div class="spin-pop relative bg-surface rounded-3xl max-w-sm w-full shadow-2xl text-center p-8 overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-champagne/60 to-transparent pointer-events-none"/>
+            <p class="relative text-4xl mb-2" aria-hidden="true">🎁</p>
+            <p class="relative text-xl font-bold text-ink">{{ $t('spin.popupTitle', { name: customer }) }}</p>
+            <div v-if="prize?.image" class="relative w-40 h-40 mx-auto my-5 rounded-2xl overflow-hidden bg-white ring-4 ring-gold/50">
+              <img :src="prize.image" :alt="prizeName" class="w-full h-full object-cover" >
+            </div>
+            <p class="relative text-sm text-taupe">{{ $t('spin.youWon') }}</p>
+            <p class="relative text-lg font-bold text-ink mb-6">{{ prizeName }}</p>
+            <a :href="claimLink" target="_blank" rel="noopener noreferrer" class="relative w-full inline-flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-full font-semibold hover:opacity-90 transition">
+              <Icon name="mdi:whatsapp" class="text-xl" />
+              {{ $t('spin.claim') }}
+            </a>
+            <button type="button" class="relative mt-4 text-sm text-taupe underline hover:text-ink" @click="showWin = false">{{ $t('common.close') }}</button>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+  </div>
+</template>
+
+<script setup>
+const { t, isAr } = useLang()
+const route = useRoute()
+const settings = useStoreSettings()
+
+const { data: wheel, pending } = await useFetch('/api/spin', { lazy: true, server: false })
+
+const title = computed(() => (isAr.value ? wheel.value?.titleAr || wheel.value?.titleEn : wheel.value?.titleEn || wheel.value?.titleAr) || t('spin.title'))
+useSeoMeta({ title: () => title.value, robots: 'noindex' })
+
+const wheelRef = ref(null)
+const code = ref(typeof route.query.code === 'string' ? route.query.code : '')
+const customer = ref('')
+const prize = ref(null)
+const alreadySpun = ref(false)
+const showWin = ref(false)
+const isLoading = ref(false)
+const isSpinning = ref(false)
+const errorMessage = ref('')
+
+const normalizedCode = computed(() => code.value.trim().toUpperCase())
+const prizeName = computed(() => (isAr.value ? prize.value?.name : prize.value?.nameEn || prize.value?.name) || '')
+const claimLink = computed(() => {
+  const text = t('spin.claimMessage', { name: customer.value, prize: prizeName.value, code: normalizedCode.value })
+  return `https://wa.me/${toWhatsAppNumber(settings.value.whatsappSupport)}?text=${encodeURIComponent(text)}`
+})
+
+async function checkCode() {
+  errorMessage.value = ''
+  isLoading.value = true
+  try {
+    const res = await $fetch('/api/spin/code', { method: 'POST', body: { code: normalizedCode.value } })
+    customer.value = res.name
+    if (res.spun && res.prize) {
+      alreadySpun.value = true
+      prize.value = res.prize
+      if (res.prize.index >= 0) await nextTick(() => wheelRef.value?.showSlice(res.prize.index))
+    }
+  } catch (err) {
+    errorMessage.value = apiErrorMessage(err, t)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+async function spin() {
+  errorMessage.value = ''
+  isSpinning.value = true
+  try {
+    const res = await $fetch('/api/spin/play', { method: 'POST', body: { code: normalizedCode.value } })
+    if (res.prize.index >= 0) await wheelRef.value?.spinTo(res.prize.index)
+    alreadySpun.value = res.alreadySpun
+    prize.value = res.prize
+    showWin.value = true
+  } catch (err) {
+    errorMessage.value = apiErrorMessage(err, t)
+  } finally {
+    isSpinning.value = false
+  }
+}
+
+function reset() {
+  customer.value = ''
+  prize.value = null
+  alreadySpun.value = false
+  code.value = ''
+  errorMessage.value = ''
+}
+
+// Opened from a link with ?code=… : check it right away.
+watch(() => wheel.value?.enabled, (enabled) => {
+  if (enabled && code.value && !customer.value) checkCode()
+}, { immediate: true })
+</script>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+.spin-pop {
+  animation: spin-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes spin-pop {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+</style>

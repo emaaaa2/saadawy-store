@@ -11,6 +11,7 @@ const LIMITS = {
   track: [[20, 10 * 60]],
   review: [[5, 60 * 60]],
   newsletter: [[5, 60 * 60]],
+  spin: [[15, 10 * 60]],
 } satisfies Record<string, [number, number][]>
 
 let warned = false

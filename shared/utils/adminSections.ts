@@ -6,6 +6,7 @@ export const ADMIN_SECTIONS = [
   { permission: 'products', label: 'Products', path: '/admin/products', icon: 'mdi:package-variant-closed', group: 'Catalog' },
   { permission: 'reviews', label: 'Reviews', path: '/admin/reviews', icon: 'mdi:star-outline', group: 'Catalog' },
   { permission: 'newsletter', label: 'Newsletter', path: '/admin/newsletter', icon: 'mdi:email-outline', group: 'Marketing' },
+  { permission: 'spin', label: 'Gift wheel', path: '/admin/spin', icon: 'mdi:ferris-wheel', group: 'Marketing' },
   { permission: 'shipping', label: 'Shipping', path: '/admin/shipping', icon: 'mdi:truck-outline', group: 'Settings' },
   { permission: 'settings', label: 'Store settings', path: '/admin/settings', icon: 'mdi:storefront-outline', group: 'Settings' },
 ] as const
@@ -27,7 +28,7 @@ export interface AdminAccess {
 // Every admin sees the log of the sections they can open; changes to admins are the owner's only.
 const ACTIVITY_AREAS: Record<string, AdminPermission | null> = {
   product: 'products', category: 'products', order: 'orders', coupon: 'coupons', settings: 'settings',
-  shipping: 'shipping', review: 'reviews', newsletter: 'newsletter', admin: null,
+  shipping: 'shipping', review: 'reviews', newsletter: 'newsletter', spin: 'spin', admin: null,
 }
 
 export function activityAreasFor(access: AdminAccess | null | undefined) {
