@@ -64,6 +64,10 @@ export default defineNuxtConfig({
     // breaks papaparse (its worker source is a string containing it). On the server it's
     // "undefined" at runtime anyway, so leaving it as is only skips a small optimization.
     replace: { 'typeof window': 'typeof window' },
+    // Saved copies of optimized photos (server/middleware/ipx-cache.ts).
+    storage: {
+      'ipx-cache': { driver: 'fs', base: './.data/ipx-cache' },
+    },
   },
   app: {
     pageTransition: { name: 'page'},
