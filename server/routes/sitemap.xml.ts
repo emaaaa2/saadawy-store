@@ -34,6 +34,7 @@ export default defineEventHandler(async (event) => {
       .select('slug, created_at')
       .or(SHOWN_IN_STORE) // only products the store shows
       .order('created_at')
+      .order('id') // unique tie-breaker so no product repeats or goes missing between batches
       .range(from, from + batchSize - 1)
 
     if (error || !data || data.length === 0) break

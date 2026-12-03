@@ -6,7 +6,7 @@ export async function getSubcategoryCounts(event: H3Event) {
   const client = serverSupabaseServiceRole(event)
   const counts: Record<string, Record<string, number>> = {}
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await client.from('products').select('category, subcategory').not('subcategory', 'is', null).range(from, from + 999)
+    const { data, error } = await client.from('products').select('category, subcategory').not('subcategory', 'is', null).order('id').range(from, from + 999) // stable pages: each product counted once
     if (error) throw internalError(error)
     for (const p of data ?? []) {
       const inCategory = (counts[p.category] ??= {})

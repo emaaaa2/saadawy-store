@@ -40,8 +40,10 @@ export async function cleanUpAbandonedUploads(event: H3Event) {
       const i = typeof url === 'string' ? url.indexOf(PREFIX) : -1
       return i === -1 ? null : decodeURIComponent((url as string).slice(i + PREFIX.length).split('?')[0])
     }
+    // Every product must be read exactly once (stable order by id). Without an order, pages can overlap and skip
+    // products — and a photo of a skipped product would be deleted while still in use.
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await client.from('products').select('image, images').range(from, from + 999)
+      const { data, error } = await client.from('products').select('image, images').order('id').range(from, from + 999)
       if (error) throw error
       for (const p of data) [p.image, ...(p.images ?? [])].forEach((url) => { const name = fileName(url); if (name) used.add(name) })
       if (data.length < 1000) break
