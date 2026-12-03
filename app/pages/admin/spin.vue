@@ -142,6 +142,67 @@
         </section>
       </div>
 
+      <!-- Winners shown next to the wheel in shop mode -->
+      <section class="adm-card overflow-hidden mb-6">
+        <div class="adm-card-header flex-wrap gap-3">
+          <h2 class="adm-card-title">{{ $t('admin.spin.winners.title') }}</h2>
+          <div v-if="winners" class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="adm-badge bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400">{{ $t('admin.spin.winners.waiting') }}: {{ winners.filter((w) => !w.received).length }}</span>
+            <span class="adm-badge bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">{{ $t('admin.spin.winners.received') }}: {{ winners.filter((w) => w.received).length }}</span>
+          </div>
+        </div>
+
+        <AdminEmptyState v-if="!winners" icon="mdi:database-alert-outline" :title="$t('admin.spin.winners.notSetUpTitle')" :description="$t('admin.spin.winners.notSetUp')" />
+
+        <template v-else>
+          <form class="px-5 py-4 border-b border-stone-200 flex flex-wrap items-end gap-3" @submit.prevent="addWinnerRow">
+            <div class="flex-1 min-w-[180px]">
+              <label for="new-winner" class="adm-label">{{ $t('admin.spin.winners.nameLabel') }}</label>
+              <input id="new-winner" v-model="newWinner.name" type="text" maxlength="60" class="adm-input" >
+            </div>
+            <div class="flex-1 min-w-[180px]">
+              <label for="new-winner-prize" class="adm-label">{{ $t('admin.spin.winners.prize') }} <span class="text-stone-400 font-normal">{{ $t('admin.common.optional') }}</span></label>
+              <input id="new-winner-prize" v-model="newWinner.prize" type="text" maxlength="120" list="wheel-prizes" class="adm-input" >
+              <datalist id="wheel-prizes">
+                <option v-for="p in uniqueWheelProducts" :key="p.productId" :value="p.name" />
+              </datalist>
+            </div>
+            <button type="submit" class="adm-btn adm-btn-primary" :disabled="!newWinner.name.trim() || savingWinners">
+              <Icon name="mdi:plus" class="text-base" />
+              {{ $t('admin.spin.winners.add') }}
+            </button>
+          </form>
+
+          <p v-if="!winners.length" class="px-5 py-8 text-sm text-stone-500 text-center">{{ $t('admin.spin.winners.empty') }}</p>
+          <div v-else class="overflow-x-auto max-h-[480px] overflow-y-auto">
+            <table class="adm-table min-w-[560px]">
+              <thead>
+                <tr>
+                  <th>{{ $t('admin.spin.winners.nameLabel') }}</th>
+                  <th>{{ $t('admin.spin.winners.prize') }}</th>
+                  <th>{{ $t('admin.spin.winners.receivedCol') }}</th>
+                  <th class="w-12"/>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="w in sortedWinners" :key="w.id" class="hover:bg-stone-50">
+                  <td class="font-medium text-stone-800">{{ w.name }}</td>
+                  <td class="text-stone-600">{{ w.prize || '—' }}</td>
+                  <td>
+                    <AdminToggle :model-value="w.received" :disabled="savingWinners" :aria-label="$t('admin.spin.winners.receivedCol')" @update:model-value="updateWinner(w, { received: $event })" />
+                  </td>
+                  <td>
+                    <button type="button" class="adm-icon-btn hover:!text-red-600 hover:!bg-red-50" :title="$t('admin.common.delete')" :aria-label="$t('admin.common.delete')" @click="removeWinner(w)">
+                      <Icon name="mdi:trash-can-outline" class="text-lg" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+      </section>
+
       <!-- Gift codes -->
       <section class="adm-card overflow-hidden">
         <div class="adm-card-header flex-wrap gap-3">
@@ -387,6 +448,47 @@ function addProduct(r) {
   wheelForm.value.products.push({ productId: r.id, weight: 1, name: r.name, nameEn: '', image: r.image ?? '', slug: '', stock: r.stock ?? 0 })
   search.value = ''
   searchOpen.value = false
+}
+
+// ---- Winners (null until supabase_add_spin_winners.sql has been run) ----
+const winners = ref(null)
+watch(() => data.value?.winners, (list) => { winners.value = list ? [...list] : null }, { immediate: true })
+const savingWinners = ref(false)
+const newWinner = ref({ name: '', prize: '' })
+// Still waiting first, in the list's order.
+const sortedWinners = computed(() => [...(winners.value ?? [])].sort((a, b) => Number(a.received) - Number(b.received)))
+
+async function saveWinners(list) {
+  savingWinners.value = true
+  try {
+    const res = await $fetch('/api/admin/spin/winners', { method: 'PUT', body: { winners: list } })
+    winners.value = res.winners
+    return true
+  } catch (err) {
+    toast.error(adminErrorMessage(err))
+    return false
+  } finally {
+    savingWinners.value = false
+  }
+}
+
+async function addWinnerRow() {
+  const entry = { id: '', name: newWinner.value.name.trim(), prize: newWinner.value.prize.trim(), received: false }
+  if (await saveWinners([entry, ...winners.value])) newWinner.value = { name: '', prize: '' }
+}
+
+function updateWinner(winner, changes) {
+  saveWinners(winners.value.map((w) => (w.id === winner.id ? { ...w, ...changes } : w)))
+}
+
+async function removeWinner(winner) {
+  const ok = await confirm({
+    title: t('admin.spin.winners.deleteTitle', { name: winner.name }),
+    message: t('admin.spin.winners.deleteText'),
+    confirmLabel: t('admin.common.delete'),
+    danger: true,
+  })
+  if (ok) saveWinners(winners.value.filter((w) => w.id !== winner.id))
 }
 
 // ---- Codes ----

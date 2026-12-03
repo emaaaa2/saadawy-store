@@ -137,3 +137,38 @@ function randomInt(max: number) {
 export function isMissingSpinTable(error: { code?: string; message?: string } | null) {
   return !!error && (error.code === '42P01' || error.code === 'PGRST205' || !!error.message?.includes('spin_'))
 }
+
+// ---- Winners shown next to the wheel in shop mode (supabase_add_spin_winners.sql) ----
+
+export const SPIN_MAX_WINNERS = 1000
+export const SPIN_WINNER_NAME_LIMIT = 60
+
+export interface SpinWinner {
+  id: string
+  name: string
+  prize: string
+  received: boolean
+}
+
+export function sanitizeWinners(input: unknown): SpinWinner[] {
+  if (!Array.isArray(input)) return []
+  const seen = new Set<string>()
+  const result: SpinWinner[] = []
+  for (const item of input.slice(0, SPIN_MAX_WINNERS)) {
+    const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+    const name = typeof v.name === 'string' ? v.name.trim().slice(0, SPIN_WINNER_NAME_LIMIT) : ''
+    let id = typeof v.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v.id) ? v.id : ''
+    if (!name) continue
+    if (!id || seen.has(id)) id = generateSpinCode(10).toLowerCase()
+    seen.add(id)
+    result.push({ id, name, prize: typeof v.prize === 'string' ? v.prize.trim().slice(0, 120) : '', received: v.received === true })
+  }
+  return result
+}
+
+/** The winners list, or null when supabase_add_spin_winners.sql hasn't been run yet. */
+export async function getSpinWinners(event: H3Event): Promise<SpinWinner[] | null> {
+  const { data, error } = await serverSupabaseServiceRole(event).from('spin_wheel').select('winners').eq('id', 1).maybeSingle()
+  if (error || !data) return null
+  return sanitizeWinners(data.winners)
+}
