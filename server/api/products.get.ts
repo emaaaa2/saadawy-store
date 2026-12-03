@@ -35,6 +35,9 @@ export default defineEventHandler(async (event) => {
     } else {
       dbQuery = dbQuery.order('created_at', { ascending: false })
     }
+    // Paging needs a unique last sort key: products that tie on price, name or created_at (1,500+ share one
+    // created_at from a bulk import) otherwise come back on two pages while others are never shown.
+    if (sort !== 'mix') dbQuery = dbQuery.order('id', { ascending: true })
 
     if (category) {
       dbQuery = dbQuery.eq('category', category)

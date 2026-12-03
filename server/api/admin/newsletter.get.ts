@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
     .from('newsletter_subscribers')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false }) // unique tie-breaker for stable pages
     .range(from, to)
 
   if (error) {

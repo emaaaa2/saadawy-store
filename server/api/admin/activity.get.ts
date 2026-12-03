@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
     .from('admin_activity')
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false }) // unique tie-breaker for stable pages
     .range(from, from + limit - 1)
   // area = the part before the dot: product (also products.import), order, coupon, settings …
   if (area || !access.isOwner) request = request.or(areas.map((a) => `action.like.${a}*`).join(','))

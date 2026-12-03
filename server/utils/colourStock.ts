@@ -13,6 +13,7 @@ export async function getAllColours(client: Client) {
       .select('id, name, stock, position, products(sku, name)')
       .order('product_id')
       .order('position')
+      .order('id') // unique tie-breaker for stable pages
       .range(from, from + 999)
     if (error) throw adminError(500, 'variantsSql', 'Run supabase_add_product_variants.sql in Supabase first')
     all.push(...((data ?? []) as unknown as ColourStockRow[]))

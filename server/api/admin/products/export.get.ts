@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
       .from('products')
       .select(columns)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: true }) // unique tie-breaker: without it the file repeated some products and missed others
       .range(from, from + pageSize - 1)
 
     if (error && /_en/.test(error.message)) {
