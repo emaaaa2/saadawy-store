@@ -22,6 +22,7 @@
     "@nuxtjs/tailwindcss": "^6.14.0",
     "@pinia/nuxt": "^0.11.3",
     "eslint": "^10.6.0",
+    "h3": "^1.15.11",
     "nuxt": "^4.4.8",
     "papaparse": "^5.5.4",
     "pinia": "^3.0.4",
