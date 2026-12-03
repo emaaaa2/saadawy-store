@@ -26,19 +26,33 @@
         <NuxtLink to="/admin/spin" class="inline-block bg-olive text-beige px-6 py-3 rounded-full font-semibold">{{ $t('admin.spin.shop.back') }}</NuxtLink>
       </div>
 
-      <template v-else>
-        <SpinWheel ref="wheelRef" :segments="products" :max-size="wheelSize" :label="$t('spin.wheelLabel')" />
+      <div v-else class="w-full max-w-[1400px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 lg:gap-12">
+        <div class="flex flex-col items-center gap-8">
+          <SpinWheel ref="wheelRef" :segments="products" :max-size="wheelSize" :label="$t('spin.wheelLabel')" />
 
-        <button
-          type="button"
-          :disabled="isSpinning"
-          class="min-w-[240px] bg-olive text-beige px-12 py-5 rounded-full text-2xl font-bold shadow-xl hover:bg-gold hover:text-olive active:scale-95 transition disabled:opacity-60"
-          @click="spin"
-        >
-          <Icon :name="isSpinning ? 'mdi:loading' : 'mdi:gift-outline'" class="text-3xl align-[-6px] me-2" :class="{ 'animate-spin': isSpinning }" />
-          {{ isSpinning ? $t('spin.spinning') : $t('admin.spin.shop.spin') }}
-        </button>
-      </template>
+          <button
+            type="button"
+            :disabled="isSpinning"
+            class="min-w-[240px] bg-olive text-beige px-12 py-5 rounded-full text-2xl font-bold shadow-xl hover:bg-gold hover:text-olive active:scale-95 transition disabled:opacity-60"
+            @click="spin"
+          >
+            <Icon :name="isSpinning ? 'mdi:loading' : 'mdi:gift-outline'" class="text-3xl align-[-6px] me-2" :class="{ 'animate-spin': isSpinning }" />
+            {{ isSpinning ? $t('spin.spinning') : $t('admin.spin.shop.spin') }}
+          </button>
+        </div>
+
+        <div class="w-full max-w-md lg:w-[380px] lg:shrink-0">
+          <SpinWinnersPanel
+            v-if="winners"
+            :winners="winners"
+            editable
+            :busy="savingWinners"
+            :max-height="wheelSize + 110"
+            @update="saveWinners"
+          />
+          <p v-else class="text-sm text-olive/60 bg-white/60 rounded-2xl p-5 text-center">{{ $t('admin.spin.winners.notSetUp') }}</p>
+        </div>
+      </div>
     </main>
 
     <AppToast />
@@ -58,9 +72,39 @@
             <Icon name="mdi:gift-outline" class="text-6xl text-gold" />
           </div>
           <p class="relative text-base text-olive/70">{{ $t('admin.spin.shop.youWon') }}</p>
-          <p class="relative text-2xl font-bold text-olive mb-8">{{ prize.name }}</p>
-          <button type="button" class="relative w-full bg-olive text-beige py-4 rounded-full text-lg font-semibold hover:bg-gold hover:text-olive transition" @click="prize = null">
-            {{ $t('admin.spin.shop.again') }}
+          <p class="relative text-2xl font-bold text-olive mb-6">{{ prize.name }}</p>
+
+          <!-- Add the winner to the list next to the wheel. -->
+          <form v-if="winners" class="relative text-start space-y-2 mb-4" @submit.prevent="addWinner">
+            <label for="winner-name" class="block text-sm font-medium text-olive/80">{{ $t('admin.spin.winners.nameLabel') }}</label>
+            <input
+              id="winner-name"
+              v-model="winnerName"
+              type="text"
+              maxlength="60"
+              :placeholder="$t('admin.spin.winners.namePlaceholder')"
+              class="w-full border border-olive/20 rounded-xl px-4 py-3 outline-none focus:border-gold"
+            >
+            <label class="flex items-center gap-2 text-sm text-olive/80">
+              <input v-model="winnerReceived" type="checkbox" class="w-4 h-4 accent-olive">
+              {{ $t('admin.spin.winners.receivedNow') }}
+            </label>
+            <button
+              type="submit"
+              :disabled="!winnerName.trim() || savingWinners"
+              class="w-full bg-olive text-beige py-4 rounded-full text-lg font-semibold hover:bg-gold hover:text-olive transition disabled:opacity-50"
+            >
+              {{ $t('admin.spin.winners.addAndClose') }}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            class="relative w-full py-3 rounded-full font-semibold transition"
+            :class="winners ? 'text-olive/70 hover:text-olive underline' : 'bg-olive text-beige text-lg hover:bg-gold hover:text-olive'"
+            @click="prize = null"
+          >
+            {{ winners ? $t('admin.spin.winners.skip') : $t('admin.spin.shop.again') }}
           </button>
         </div>
       </div>
@@ -91,6 +135,43 @@ const prize = ref(null)
 const isFullscreen = ref(false)
 const wheelSize = ref(560)
 
+// ---- Winners (null until supabase_add_spin_winners.sql has been run) ----
+const winners = ref(null)
+watch(() => data.value?.winners, (list) => { winners.value = list ? [...list] : null }, { immediate: true })
+const savingWinners = ref(false)
+const winnerName = ref('')
+const winnerReceived = ref(false)
+
+async function saveWinners(list) {
+  const previous = winners.value
+  winners.value = list
+  savingWinners.value = true
+  try {
+    const res = await $fetch('/api/admin/spin/winners', { method: 'PUT', body: { winners: list } })
+    winners.value = res.winners
+    return true
+  } catch (err) {
+    winners.value = previous
+    useToastStore().error(adminErrorMessage(err))
+    return false
+  } finally {
+    savingWinners.value = false
+  }
+}
+
+async function addWinner() {
+  const entry = { id: '', name: winnerName.value.trim(), prize: prize.value?.name ?? '', received: winnerReceived.value }
+  if (await saveWinners([entry, ...(winners.value ?? [])])) prize.value = null
+}
+
+// A fresh form for every win.
+watch(prize, (value) => {
+  if (value) {
+    winnerName.value = ''
+    winnerReceived.value = false
+  }
+})
+
 async function spin() {
   isSpinning.value = true
   try {
@@ -110,8 +191,9 @@ function toggleFullscreen() {
 }
 
 function fit() {
-  // As big as the screen allows, leaving room for the title and the button.
-  wheelSize.value = Math.max(260, Math.min(window.innerWidth - 32, window.innerHeight - 300, 720))
+  // As big as the screen allows, leaving room for the title, the button and (on wide screens) the winners list.
+  const width = window.innerWidth >= 1024 ? window.innerWidth - 380 - 48 - 32 : window.innerWidth - 32
+  wheelSize.value = Math.max(260, Math.min(width, window.innerHeight - 300, 720))
 }
 function onFullscreenChange() {
   isFullscreen.value = !!document.fullscreenElement
