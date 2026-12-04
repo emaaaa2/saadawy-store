@@ -39,7 +39,9 @@ export default defineNuxtConfig({
     // Skip image processing in dev (serves originals as-is); full optimization
     // still runs in production.
     provider: process.env.NODE_ENV === 'production' ? 'ipx' : 'none',
-    domains: ['ocphzlgprdftniseamiw.supabase.co'],
+    // db.saadawystore.com is the Supabase on our own server; the supabase.co one is the old
+    // cloud project, kept so old photo links still work.
+    domains: ['db.saadawystore.com', 'ocphzlgprdftniseamiw.supabase.co'],
     format: ['webp'],
     quality: 80,
   },
