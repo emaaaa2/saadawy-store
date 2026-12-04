@@ -83,8 +83,9 @@ export default defineNuxtConfig({
       ],
       link: [
         // Store logo as the tab / home-screen icon. The ?v= makes browsers drop the old Nuxt icon.
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico?v=2' },
-        { rel: 'icon', type: 'image/png', sizes: '512x512', href: '/icon-512.png' },
+        // The SVG stays sharp at any size and screen zoom; the .ico is for browsers without SVG icons.
+        { rel: 'icon', type: 'image/x-icon', sizes: '16x16 24x24 32x32 48x48 64x64', href: '/favicon.ico?v=3' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg?v=3' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap' }
