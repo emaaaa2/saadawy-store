@@ -1,6 +1,124 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center px-6 text-center">
-    <div>
+  <div class="min-h-screen flex justify-center px-6 py-phi-3" :class="orderPlaced ? 'items-start' : 'items-center text-center'">
+    <!-- Cash on delivery / mobile wallet / InstaPay: the order is saved, no online payment happened. -->
+    <div v-if="orderPlaced" class="w-full max-w-xl">
+      <div class="text-center mb-phi-2">
+        <Icon name="mdi:check-circle" class="text-6xl text-sage mb-3" />
+        <h1 class="text-2xl font-bold text-ink mb-2">{{ $t('checkout.success.placedTitle') }}</h1>
+        <p class="text-taupe">
+          {{ isTransfer ? $t('checkout.success.transferText') : $t('checkout.success.codText') }}
+        </p>
+      </div>
+
+      <div v-if="orderNumber" class="flex items-center justify-between gap-3 bg-page border border-ink/10 rounded-2xl px-5 py-4 mb-4">
+        <div>
+          <p class="text-xs text-taupe">{{ $t('checkout.success.orderNumber') }}</p>
+          <p class="text-lg font-bold text-ink" dir="ltr">{{ orderNumber }}</p>
+        </div>
+        <button
+          type="button"
+          class="shrink-0 text-gold hover:text-ink transition p-2"
+          :aria-label="$t('checkout.success.copy')"
+          @click="copy(orderNumber)"
+        >
+          <Icon name="mdi:content-copy" class="text-xl" />
+        </button>
+      </div>
+
+      <!-- Mobile wallet / InstaPay: where to send the money, then the screenshot on WhatsApp. -->
+      <div v-if="isTransfer" class="rounded-2xl border-2 border-gold/60 bg-gold/10 p-5 mb-4">
+        <h2 class="flex items-center gap-2 font-bold text-ink mb-3">
+          <Icon name="mdi:cellphone-arrow-down" class="text-2xl text-gold shrink-0" />
+          {{ $t('checkout.success.transferStepsTitle') }}
+        </h2>
+
+        <template v-if="transferAccounts.length">
+          <p class="text-sm text-ink mb-3">
+            {{ order ? $t('checkout.success.transferAmount', { amount: price(order.total) }) : $t('checkout.success.transferToAny') }}
+          </p>
+          <ul class="space-y-2 mb-4">
+            <li
+              v-for="account in transferAccounts"
+              :key="account.key"
+              class="flex items-center justify-between gap-3 bg-surface rounded-xl px-4 py-3"
+            >
+              <div class="min-w-0">
+                <p class="text-xs text-taupe">{{ account.label }}</p>
+                <p class="font-semibold text-ink break-all" dir="ltr">{{ account.value }}</p>
+                <p v-if="account.note" class="text-xs text-taupe">{{ account.note }}</p>
+              </div>
+              <button
+                type="button"
+                class="shrink-0 text-gold hover:text-ink transition p-2"
+                :aria-label="$t('checkout.success.copy')"
+                @click="copy(account.value)"
+              >
+                <Icon name="mdi:content-copy" class="text-xl" />
+              </button>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="text-sm text-ink mb-3">{{ $t('checkout.success.noAccounts') }}</p>
+
+        <p class="flex gap-2 text-sm font-semibold text-ink mb-4">
+          <Icon name="mdi:camera-outline" class="text-lg text-gold shrink-0 mt-px" />
+          <i18n-t keypath="checkout.success.sendScreenshot" tag="span" scope="global">
+            <template #order><bdi dir="ltr" class="whitespace-nowrap">{{ orderNumber }}</bdi></template>
+          </i18n-t>
+        </p>
+
+        <a
+          :href="screenshotUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex w-full items-center justify-center gap-2 bg-[#25D366] text-white px-6 py-3 rounded-full font-semibold hover:opacity-90 transition"
+        >
+          <Icon name="mdi:whatsapp" class="text-xl" />
+          {{ $t('checkout.success.sendScreenshotButton') }}
+        </a>
+      </div>
+
+      <div v-if="order" class="bg-page border border-ink/10 rounded-2xl p-5 mb-phi-2">
+        <h3 class="font-semibold text-ink mb-3">{{ $t('checkout.summary') }}</h3>
+        <div
+          v-for="(item, index) in order.items"
+          :key="index"
+          class="flex justify-between gap-3 text-sm py-2 border-b border-ink/10 last:border-0"
+        >
+          <span class="text-ink/80"><bdi>{{ cartItemName(item) }}</bdi> × {{ item.quantity }}</span>
+          <span class="font-medium text-ink shrink-0">{{ price((item.sale_price ?? item.price) * item.quantity) }}</span>
+        </div>
+        <div v-if="order.discount" class="flex justify-between pt-3 text-sm text-ink/70">
+          <span>{{ $t('checkout.discount') }}</span>
+          <span>- {{ price(order.discount) }}</span>
+        </div>
+        <div v-if="order.shippingFee != null" class="flex justify-between pt-3 text-sm text-ink/70">
+          <span>{{ $t('checkout.shipping') }}</span>
+          <span>{{ order.shippingFee === 0 ? $t('checkout.free') : price(order.shippingFee) }}</span>
+        </div>
+        <div class="flex justify-between pt-3 font-bold text-ink">
+          <span>{{ $t('checkout.total') }}</span>
+          <span>{{ price(order.total) }}</span>
+        </div>
+        <p class="text-xs text-taupe pt-3">
+          {{ $t('checkout.success.paymentLine', { method: $t(`checkout.payment.${paymentMethod}`) }) }}
+        </p>
+      </div>
+
+      <div class="text-center">
+        <NuxtLink to="/" class="inline-block bg-olive text-beige px-6 py-3 rounded-full font-semibold hover:bg-gold hover:text-olive transition">
+          {{ $t('checkout.success.continueShopping') }}
+        </NuxtLink>
+        <div class="mt-4">
+          <NuxtLink to="/track-order" class="text-sm text-gold hover:underline">
+            {{ $t('checkout.success.trackOrder') }}
+          </NuxtLink>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card payments coming back from Paymob. -->
+    <div v-else>
       <template v-if="paymentPending">
         <Icon name="mdi:clock-outline" class="text-6xl text-gold mb-4" />
         <h1 class="text-2xl font-bold text-ink mb-2">{{ $t('checkout.success.pendingTitle') }}</h1>
@@ -44,34 +162,91 @@
 
 <script setup>
 const route = useRoute()
+const toast = useToastStore()
 const { t, price, cartItemName } = useLang()
+
+// ?placed=true&order=SDW-…&method=… comes from checkout for cash on delivery and wallet / InstaPay;
+// ?success=…/?pending=… comes back from Paymob for card payments.
+const orderPlaced = computed(() => route.query.placed === 'true')
 const paymentPending = computed(() => route.query.pending === 'true')
 const paymentSucceeded = computed(() => route.query.success === 'true' && !paymentPending.value)
 
 useSeoMeta({ title: () => t('checkout.success.metaTitle'), robots: 'noindex' })
 
-const whatsappUrl = ref('')
 const settings = useStoreSettings()
+const order = ref(null)
+const whatsappUrl = ref('')
+
+const orderNumber = computed(() => order.value?.orderNumber || String(route.query.order || ''))
+const paymentMethod = computed(() => order.value?.paymentMethod || String(route.query.method || 'cash_on_delivery'))
+const isTransfer = computed(() => paymentMethod.value === 'bank_transfer')
+
+// The numbers the dashboard has for mobile wallet / InstaPay / bank transfers.
+const transferAccounts = computed(() => {
+  const s = settings.value
+  return [
+    s.vodafoneCash && { key: 'vodafone', label: t('checkout.success.vodafoneCash'), value: s.vodafoneCash },
+    s.instapay && { key: 'instapay', label: t('checkout.success.instapay'), value: s.instapay },
+    s.bankAccountNumber && {
+      key: 'bank',
+      label: s.bankName ? t('checkout.success.bankWithName', { bank: s.bankName }) : t('checkout.success.bank'),
+      value: s.bankAccountNumber,
+      note: s.bankAccountName && t('checkout.whatsapp.accountName', { value: s.bankAccountName }),
+    },
+  ].filter(Boolean)
+})
+
+// WhatsApp chat with the store, ready for the customer to attach the transfer screenshot.
+const screenshotUrl = computed(() => {
+  const line = (key, value) => t(`checkout.whatsapp.${key}`, { value })
+  const lines = [
+    t(transferAccounts.value.length ? 'checkout.whatsapp.receipt' : 'checkout.whatsapp.askDetails'),
+    orderNumber.value && line('orderNumber', orderNumber.value),
+    order.value?.customerName && line('name', order.value.customerName),
+    order.value && line('total', price(order.value.total)),
+  ].filter(Boolean)
+  return `https://wa.me/${toWhatsAppNumber(settings.value.whatsappOrders)}?text=${encodeURIComponent(lines.join('\n'))}`
+})
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.show(t('checkout.success.copied', { text }))
+  } catch {
+    // clipboard unavailable; the text is still on screen to copy by hand
+  }
+}
 
 onMounted(() => {
-  if (!paymentSucceeded.value) return
-
   const saved = sessionStorage.getItem('lastOrder')
   if (!saved) return
+  let parsed
+  try {
+    parsed = JSON.parse(saved)
+  } catch {
+    return
+  }
 
-  const order = JSON.parse(saved)
+  if (orderPlaced.value) {
+    // Kept (not removed) so a refresh still shows the summary and transfer details.
+    if (!route.query.order || parsed.orderNumber === route.query.order) order.value = parsed
+    return
+  }
+
+  if (!paymentSucceeded.value) return
+
   const line = (key, value) => t(`checkout.whatsapp.${key}`, { value })
   const message = [
     t('checkout.whatsapp.paid'),
-    line('orderNumber', order.orderNumber),
-    line('name', order.customerName),
-    line('phone', order.phone),
-    line('address', order.address),
+    line('orderNumber', parsed.orderNumber),
+    line('name', parsed.customerName),
+    line('phone', parsed.phone),
+    line('address', parsed.address),
     '',
     t('checkout.whatsapp.items'),
-    ...order.items.flatMap((item) => orderItemLines(item, t, cartItemName)),
+    ...parsed.items.flatMap((item) => orderItemLines(item, t, cartItemName)),
     '',
-    line('total', price(order.total)),
+    line('total', price(parsed.total)),
   ].join('\n')
 
   whatsappUrl.value = `https://wa.me/${toWhatsAppNumber(settings.value.whatsappOrders)}?text=${encodeURIComponent(message)}`

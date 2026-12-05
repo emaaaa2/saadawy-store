@@ -285,37 +285,19 @@ function removeCoupon() {
   couponError.value = "";
 }
 
-// The WhatsApp message the customer sends the store after ordering.
-function whatsappMessage(order) {
-  const line = (key, value) => t(`checkout.whatsapp.${key}`, { value });
-  const lines = [
-    t("checkout.whatsapp.placed"),
-    line("orderNumber", order.order_number),
-    line("name", form.value.customerName),
-    line("phone", form.value.phone),
-    line("address", form.value.address),
-    "",
-    t("checkout.whatsapp.items"),
-    ...cart.items.flatMap((item) => orderItemLines(item, t, cartItemName)),
-    "",
-    line("total", price(order.total)),
-    line("payment", t(`checkout.payment.${form.value.paymentMethod}`)),
-  ];
-
-  if (form.value.paymentMethod === "bank_transfer") {
-    const s = storeSettings.value;
-    const transfer = [
-      s.vodafoneCash && line("vodafoneCash", s.vodafoneCash),
-      s.instapay && line("instapay", s.instapay),
-      s.bankAccountNumber && line("bankAccount", `${s.bankAccountNumber}${s.bankName ? ` (${s.bankName})` : ""}`),
-      s.bankAccountName && line("accountName", s.bankAccountName),
-    ].filter(Boolean);
-    lines.push("");
-    if (transfer.length) lines.push(t("checkout.whatsapp.transferTo"), ...transfer, t("checkout.whatsapp.sendReceipt"));
-    else lines.push(t("checkout.whatsapp.askDetails"));
-  }
-
-  return lines.join("\n");
+// What the success page shows (and the card flow's WhatsApp message uses) after the cart is cleared.
+function saveLastOrder(order) {
+  sessionStorage.setItem('lastOrder', JSON.stringify({
+    orderNumber: order.order_number,
+    customerName: form.value.customerName,
+    phone: form.value.phone,
+    address: form.value.address,
+    paymentMethod: form.value.paymentMethod,
+    items: cart.items,
+    discount: appliedCoupon.value?.discount || 0,
+    shippingFee: form.value.governorate ? shippingFee.value : null,
+    total: order.total
+  }))
 }
 
 async function handleSubmit() {
@@ -353,14 +335,7 @@ async function handleSubmit() {
         })
 
         const config = useRuntimeConfig()
-        sessionStorage.setItem('lastOrder', JSON.stringify({
-          orderNumber: order.order_number,
-          customerName: form.value.customerName,
-          phone: form.value.phone,
-          address: form.value.address,
-          items: cart.items,
-          total: order.total
-        }))
+        saveLastOrder(order)
         cart.clearCart()
         window.location.href = `https://accept.paymob.com/unifiedcheckout/?publicKey=${config.public.paymobPublicKey}&clientSecret=${clientSecret}`
         return
@@ -371,9 +346,14 @@ async function handleSubmit() {
       }
     }
 
-    const whatsappUrl = `https://wa.me/${toWhatsAppNumber(storeSettings.value.whatsappOrders)}?text=${encodeURIComponent(whatsappMessage(order))}`
+    // Cash on delivery / mobile wallet / InstaPay: the success page shows the order and,
+    // for transfers, where to pay and to send the screenshot on WhatsApp.
+    saveLastOrder(order)
     cart.clearCart()
-    window.location.href = whatsappUrl
+    await navigateTo({
+      path: '/checkout/success',
+      query: { placed: 'true', order: order.order_number, method: form.value.paymentMethod }
+    })
   } catch (error) {
     toast.error(apiErrorMessage(error, t))
     console.error(error)
