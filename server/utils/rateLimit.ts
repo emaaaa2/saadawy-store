@@ -9,6 +9,7 @@ const LIMITS = {
   payment: [[10, 10 * 60]],
   coupon: [[20, 10 * 60]],
   track: [[20, 10 * 60]],
+  paymentProof: [[10, 10 * 60]],
   review: [[5, 60 * 60]],
   newsletter: [[5, 60 * 60]],
   spin: [[15, 10 * 60]],

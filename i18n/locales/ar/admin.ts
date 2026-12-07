@@ -159,6 +159,13 @@ export default {
     drawerTitle: 'طلب {number}',
     status: 'الحالة',
     paymentLabel: 'الدفع: {method}',
+    proof: {
+      title: 'إثبات التحويل',
+      attached: 'العميل رفع سكرين التحويل',
+      sender: 'حوّل من:',
+      open: 'افتح الصورة',
+      none: 'العميل لسه مارفعش سكرين التحويل (ممكن يكون بعته على واتساب).',
+    },
     items: 'المنتجات',
     colour: 'اللون: {name}',
     openPhoto: 'افتح صورة المنتج اللي العميل اختاره',

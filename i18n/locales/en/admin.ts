@@ -159,6 +159,13 @@ export default {
     drawerTitle: 'Order {number}',
     status: 'Status',
     paymentLabel: 'Payment: {method}',
+    proof: {
+      title: 'Transfer proof',
+      attached: 'Customer uploaded the transfer screenshot',
+      sender: 'Sent from:',
+      open: 'Open photo',
+      none: 'No transfer screenshot uploaded yet (it may have come on WhatsApp).',
+    },
     items: 'Items',
     colour: 'Colour: {name}',
     openPhoto: 'Open the photo the customer chose',

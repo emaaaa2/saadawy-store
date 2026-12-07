@@ -41,5 +41,5 @@ export default defineEventHandler(async (event) => {
     olderCount = count ?? 0
   }
 
-  return { orders, olderCount }
+  return { orders: await withPaymentProofLinks(event, orders), olderCount }
 })

@@ -215,13 +215,47 @@
             <span class="text-sm text-ink">{{ $t(`checkout.payment.${method.value}`) }}</span>
           </label>
         </div>
-        <p
+        <!-- Mobile wallet / InstaPay: where to send the money, and the screenshot (optional here,
+             it can also be sent from the success page or on WhatsApp). -->
+        <div
           v-if="form.paymentMethod === 'bank_transfer'"
-          class="mt-2 flex gap-2 rounded-lg bg-[#25D366]/10 p-3 text-xs leading-relaxed text-ink"
+          class="mt-3 rounded-2xl border-2 border-gold/60 bg-gold/10 p-4"
         >
-          <Icon name="mdi:whatsapp" class="text-base text-[#25D366] shrink-0 mt-px" />
-          {{ $t('checkout.walletNote') }}
-        </p>
+          <h3 class="flex items-center gap-2 font-bold text-ink mb-2">
+            <Icon name="mdi:cellphone-arrow-down" class="text-2xl text-gold shrink-0" />
+            {{ $t('checkout.success.transferStepsTitle') }}
+          </h3>
+          <template v-if="transferAccounts.length">
+            <p class="text-sm text-ink mb-3">{{ $t('checkout.success.transferAmount', { amount: price(finalTotal) }) }}</p>
+            <ul class="space-y-2 mb-4">
+              <li
+                v-for="account in transferAccounts"
+                :key="account.key"
+                class="flex items-center justify-between gap-3 bg-surface rounded-xl px-4 py-3"
+              >
+                <div class="min-w-0">
+                  <p class="text-xs text-taupe">{{ account.label }}</p>
+                  <p class="font-semibold text-ink break-all" dir="ltr">{{ account.value }}</p>
+                  <p v-if="account.note" class="text-xs text-taupe">{{ account.note }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="shrink-0 text-gold hover:text-ink transition p-2"
+                  :aria-label="$t('checkout.success.copy')"
+                  @click="copyText(account.value)"
+                >
+                  <Icon name="mdi:content-copy" class="text-xl" />
+                </button>
+              </li>
+            </ul>
+            <PaymentProofFields id="checkout-proof" v-model:file="proofFile" v-model:sender="proofSender" optional />
+            <p class="text-xs text-taupe mt-2">{{ $t('checkout.proof.later') }}</p>
+          </template>
+          <p v-else class="flex gap-2 text-xs leading-relaxed text-ink">
+            <Icon name="mdi:whatsapp" class="text-base text-[#25D366] shrink-0 mt-px" />
+            {{ $t('checkout.walletNote') }}
+          </p>
+        </div>
       </div>
 
       <button
@@ -389,8 +423,22 @@ function removeCoupon() {
   couponError.value = "";
 }
 
+// Mobile wallet / InstaPay: the transfer screenshot, sent right after the order is saved.
+const transferAccounts = useTransferAccounts();
+const proofFile = ref(null);
+const proofSender = ref("");
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.show(t("checkout.success.copied", { text }));
+  } catch {
+    // clipboard unavailable; the number is on screen to copy by hand
+  }
+}
+
 // What the success page shows (and the card flow's WhatsApp message uses) after the cart is cleared.
-function saveLastOrder(order) {
+function saveLastOrder(order, extra = {}) {
   rememberMyOrder(order.order_number, normalizePhone(form.value.phone))
   sessionStorage.setItem('lastOrder', JSON.stringify({
     orderNumber: order.order_number,
@@ -401,7 +449,8 @@ function saveLastOrder(order) {
     items: cart.items,
     discount: appliedCoupon.value?.discount || 0,
     shippingFee: form.value.governorate ? shippingFee.value : null,
-    total: order.total
+    total: order.total,
+    ...extra
   }))
 }
 
@@ -461,8 +510,19 @@ async function handleSubmit() {
     }
 
     // Cash on delivery / mobile wallet / InstaPay: the success page shows the order and,
-    // for transfers, where to pay and to send the screenshot on WhatsApp.
-    saveLastOrder(order)
+    // for transfers, where to pay and a place to send the screenshot if it wasn't sent here.
+    let proofSent = false
+    if (form.value.paymentMethod === 'bank_transfer' && proofFile.value) {
+      try {
+        await uploadPaymentProof({ orderNumber: order.order_number, phone: form.value.phone, file: proofFile.value, sender: proofSender.value })
+        proofSent = true
+      } catch (proofError) {
+        // The order is saved; the success page offers the upload again.
+        toast.error(t('checkout.proof.failed'))
+        console.error(proofError)
+      }
+    }
+    saveLastOrder(order, { proofSent })
     cart.clearCart()
     await navigateTo({
       path: '/checkout/success',

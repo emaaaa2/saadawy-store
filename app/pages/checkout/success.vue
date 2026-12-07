@@ -60,21 +60,46 @@
         </template>
         <p v-else class="text-sm text-ink mb-3">{{ $t('checkout.success.noAccounts') }}</p>
 
-        <p class="flex gap-2 text-sm font-semibold text-ink mb-4">
-          <Icon name="mdi:camera-outline" class="text-lg text-gold shrink-0 mt-px" />
-          <i18n-t keypath="checkout.success.sendScreenshot" tag="span" scope="global">
-            <template #order><bdi dir="ltr" class="whitespace-nowrap">{{ orderNumber }}</bdi></template>
-          </i18n-t>
+        <!-- The screenshot already reached the order (at checkout or just now). -->
+        <p v-if="proofSent" class="flex gap-2 rounded-xl bg-sage/10 p-3 text-sm font-semibold text-ink mb-3">
+          <Icon name="mdi:check-circle" class="text-lg text-sage shrink-0 mt-px" />
+          {{ $t('checkout.proof.received') }}
         </p>
+
+        <!-- Not yet: upload it here (needs this order's phone, kept from checkout), or send it on WhatsApp. -->
+        <template v-else>
+          <form v-if="order?.phone" class="rounded-xl bg-surface p-4 mb-4" @submit.prevent="sendProof">
+            <p class="flex gap-2 text-sm font-semibold text-ink mb-3">
+              <Icon name="mdi:camera-outline" class="text-lg text-gold shrink-0 mt-px" />
+              {{ $t('checkout.proof.uploadAfter') }}
+            </p>
+            <PaymentProofFields id="success-proof" v-model:file="proofFile" v-model:sender="proofSender" />
+            <button
+              type="submit"
+              :disabled="!proofFile || isSendingProof"
+              class="mt-3 w-full bg-olive text-beige py-3 rounded-full font-semibold hover:bg-gold hover:text-olive transition disabled:opacity-50"
+            >
+              {{ isSendingProof ? $t('checkout.proof.sending') : $t('checkout.proof.send') }}
+            </button>
+          </form>
+
+          <p class="flex gap-2 text-sm text-ink mb-3" :class="order?.phone ? '' : 'font-semibold'">
+            <Icon name="mdi:whatsapp" class="text-lg text-[#25D366] shrink-0 mt-px" />
+            <i18n-t :keypath="order?.phone ? 'checkout.proof.orWhatsApp' : 'checkout.success.sendScreenshot'" tag="span" scope="global">
+              <template #order><bdi dir="ltr" class="whitespace-nowrap">{{ orderNumber }}</bdi></template>
+            </i18n-t>
+          </p>
+        </template>
 
         <a
           :href="screenshotUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex w-full items-center justify-center gap-2 bg-[#25D366] text-white px-6 py-3 rounded-full font-semibold hover:opacity-90 transition"
+          class="flex w-full items-center justify-center gap-2 px-6 py-3 rounded-full font-semibold transition"
+          :class="proofSent || order?.phone ? 'border border-[#25D366] text-[#128C7E] dark:text-[#25D366] hover:bg-[#25D366]/10' : 'bg-[#25D366] text-white hover:opacity-90'"
         >
           <Icon name="mdi:whatsapp" class="text-xl" />
-          {{ $t('checkout.success.sendScreenshotButton') }}
+          {{ proofSent ? $t('checkout.success.contactWhatsApp') : $t('checkout.success.sendScreenshotButton') }}
         </a>
       </div>
 
@@ -204,20 +229,7 @@ const trackLink = computed(() => (orderNumber.value ? { path: '/track-order', qu
 const paymentMethod = computed(() => order.value?.paymentMethod || String(route.query.method || 'cash_on_delivery'))
 const isTransfer = computed(() => paymentMethod.value === 'bank_transfer')
 
-// The numbers the dashboard has for mobile wallet / InstaPay / bank transfers.
-const transferAccounts = computed(() => {
-  const s = settings.value
-  return [
-    s.vodafoneCash && { key: 'vodafone', label: t('checkout.success.vodafoneCash'), value: s.vodafoneCash },
-    s.instapay && { key: 'instapay', label: t('checkout.success.instapay'), value: s.instapay },
-    s.bankAccountNumber && {
-      key: 'bank',
-      label: s.bankName ? t('checkout.success.bankWithName', { bank: s.bankName }) : t('checkout.success.bank'),
-      value: s.bankAccountNumber,
-      note: s.bankAccountName && t('checkout.whatsapp.accountName', { value: s.bankAccountName }),
-    },
-  ].filter(Boolean)
-})
+const transferAccounts = useTransferAccounts()
 
 // "Talk to us" on WhatsApp, with the order number already in the message.
 const contactUrl = computed(() => {
@@ -239,6 +251,27 @@ const screenshotUrl = computed(() => {
   ].filter(Boolean)
   return `https://wa.me/${toWhatsAppNumber(settings.value.whatsappOrders)}?text=${encodeURIComponent(lines.join('\n'))}`
 })
+
+// Transfer screenshot sent from here (or already sent with the order at checkout).
+const proofFile = ref(null)
+const proofSender = ref('')
+const isSendingProof = ref(false)
+const proofSent = computed(() => Boolean(order.value?.proofSent))
+
+async function sendProof() {
+  if (!proofFile.value || !order.value?.phone) return
+  isSendingProof.value = true
+  try {
+    await uploadPaymentProof({ orderNumber: orderNumber.value, phone: order.value.phone, file: proofFile.value, sender: proofSender.value })
+    order.value = { ...order.value, proofSent: true }
+    sessionStorage.setItem('lastOrder', JSON.stringify(order.value))
+    proofFile.value = null
+  } catch (error) {
+    toast.error(apiErrorMessage(error, t))
+  } finally {
+    isSendingProof.value = false
+  }
+}
 
 async function copy(text) {
   try {

@@ -129,7 +129,12 @@
                 <p dir="auto" class="truncate max-w-[200px] text-start">{{ order.customer_name }}</p>
                 <p dir="ltr" class="text-xs text-stone-500 text-start">{{ order.phone }}</p>
               </td>
-              <td class="text-stone-600 whitespace-nowrap">{{ paymentLabel(order.payment_method) }}</td>
+              <td class="text-stone-600 whitespace-nowrap">
+                {{ paymentLabel(order.payment_method) }}
+                <span v-if="order.payment_proof" class="adm-badge bg-green-50 text-green-700 ms-1" :title="$t('admin.orders.proof.attached')">
+                  <Icon name="mdi:image-check-outline" class="text-sm" />
+                </span>
+              </td>
               <td @click.stop>
                 <div class="relative inline-flex">
                   <select
@@ -214,6 +219,43 @@
             <dd>{{ formatMoney(activeOrder.total) }}</dd>
           </div>
         </dl>
+
+        <!-- Mobile wallet / InstaPay: the screenshot and number the customer sent from checkout. -->
+        <template v-if="activeOrder.payment_method === 'bank_transfer'">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">{{ $t('admin.orders.proof.title') }}</h3>
+          <div class="adm-card p-4 text-sm mb-8">
+            <div v-if="activeOrder.payment_proof" class="flex gap-4">
+              <a
+                v-if="activeOrder.payment_proof_url"
+                :href="activeOrder.payment_proof_url"
+                target="_blank"
+                rel="noopener"
+                class="w-24 h-32 shrink-0 rounded-lg overflow-hidden border border-stone-200 bg-stone-50"
+                :title="$t('admin.orders.proof.open')"
+              >
+                <img :src="activeOrder.payment_proof_url" alt="" class="w-full h-full object-cover object-top" />
+              </a>
+              <div class="min-w-0 space-y-1.5">
+                <p class="flex items-center gap-1.5 font-medium text-green-700">
+                  <Icon name="mdi:check-circle-outline" class="text-base" />
+                  {{ $t('admin.orders.proof.attached') }}
+                </p>
+                <p v-if="activeOrder.payment_sender" class="text-stone-600">
+                  {{ $t('admin.orders.proof.sender') }} <span dir="auto" class="font-medium text-stone-800">{{ activeOrder.payment_sender }}</span>
+                </p>
+                <p v-if="activeOrder.payment_proof_at" class="text-xs text-stone-500">{{ formatDate(activeOrder.payment_proof_at, true) }}</p>
+                <a v-if="activeOrder.payment_proof_url" :href="activeOrder.payment_proof_url" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary adm-btn-sm">
+                  <Icon name="mdi:magnify-plus-outline" class="text-base" />
+                  {{ $t('admin.orders.proof.open') }}
+                </a>
+              </div>
+            </div>
+            <p v-else class="flex items-center gap-1.5 text-stone-500">
+              <Icon name="mdi:clock-outline" class="text-base shrink-0" />
+              {{ $t('admin.orders.proof.none') }}
+            </p>
+          </div>
+        </template>
 
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400">{{ $t('admin.orders.customer') }}</h3>
