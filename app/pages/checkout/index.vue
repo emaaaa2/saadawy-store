@@ -136,18 +136,62 @@
           </select>
         </div>
         <div>
-          <label for="checkout-address" class="block text-sm font-medium text-ink mb-1"
-            >{{ $t('checkout.address') }}</label
+          <label for="checkout-area" class="block text-sm font-medium text-ink mb-1"
+            >{{ $t('checkout.area') }}</label
           >
-          <textarea
+          <AreaPicker
+            id="checkout-area"
+            v-model="form.area"
+            :governorate="form.governorate"
+            :invalid="addressError.field === 'area'"
+            describedby="checkout-area-error"
+            @update:model-value="clearAddressError('area')"
+          />
+          <p v-if="addressError.field === 'area'" id="checkout-area-error" class="text-sm text-red-500 mt-1">{{ addressError.message }}</p>
+        </div>
+        <div>
+          <label for="checkout-address" class="block text-sm font-medium text-ink mb-1"
+            >{{ $t('checkout.street') }}</label
+          >
+          <input
             id="checkout-address"
             v-model="form.address"
+            type="text"
             required
             dir="auto"
-            rows="3"
-            autocomplete="street-address"
-            class="w-full border border-ink/20 rounded-lg px-4 py-2.5 outline-none focus:border-gold"
-          ></textarea>
+            :maxlength="ADDRESS_LIMITS.street"
+            autocomplete="address-line1"
+            :placeholder="$t('checkout.streetPlaceholder')"
+            :aria-invalid="addressError.field === 'address'"
+            aria-describedby="checkout-address-error"
+            class="w-full border rounded-lg px-4 py-2.5 outline-none focus:border-gold bg-surface placeholder:text-taupe"
+            :class="addressError.field === 'address' ? 'border-red-500' : 'border-ink/20'"
+            @input="clearAddressError('address')"
+          />
+          <p v-if="addressError.field === 'address'" id="checkout-address-error" class="text-sm text-red-500 mt-1">{{ addressError.message }}</p>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div v-for="part in buildingParts" :key="part.key">
+            <label :for="`checkout-${part.key}`" class="block text-sm font-medium text-ink mb-1">
+              {{ $t(`checkout.${part.key}`) }}
+              <span v-if="!part.required" class="font-normal text-taupe text-xs">{{ $t('checkout.optional') }}</span>
+            </label>
+            <input
+              :id="`checkout-${part.key}`"
+              v-model="form[part.key]"
+              type="text"
+              dir="auto"
+              :required="part.required"
+              :maxlength="ADDRESS_LIMITS[part.key]"
+              :placeholder="$t(`checkout.${part.key}Placeholder`)"
+              :aria-invalid="addressError.field === part.key"
+              :aria-describedby="part.required ? `checkout-${part.key}-error` : undefined"
+              class="w-full border rounded-lg px-3 py-2.5 outline-none focus:border-gold bg-surface placeholder:text-taupe"
+              :class="addressError.field === part.key ? 'border-red-500' : 'border-ink/20'"
+              @input="clearAddressError(part.key)"
+            />
+          </div>
+          <p v-if="addressError.field === 'building'" id="checkout-building-error" class="col-span-3 -mt-2 text-sm text-red-500">{{ addressError.message }}</p>
         </div>
       </div>
 
@@ -220,9 +264,65 @@ const form = ref({
   customerName: "",
   phone: "",
   governorate: "",
-  address: "",
+  area: "",
+  address: "", // the street
+  building: "",
+  floor: "",
+  apartment: "",
   paymentMethod: "",
 });
+
+// Building is required; floor and apartment aren't (houses and villas have neither).
+const buildingParts = [
+  { key: "building", required: true },
+  { key: "floor", required: false },
+  { key: "apartment", required: false },
+];
+
+const addressError = ref({ field: "", message: "" });
+function clearAddressError(field) {
+  if (addressError.value.field === field) addressError.value = { field: "", message: "" };
+}
+
+// A new governorate empties an area picked from the old one's list.
+watch(() => form.value.governorate, (next, previous) => {
+  const area = form.value.area;
+  const inList = (gov) => (AREAS[gov] ?? []).some(([ar, en]) => ar === area || en === area);
+  if (area && previous && inList(previous) && !inList(next)) form.value.area = "";
+});
+
+// The parts the order is saved with; the area is kept in Arabic when it was picked from the list.
+const addressParts = () => cleanAddressParts({
+  area: areaInArabic(form.value.governorate, form.value.area),
+  street: form.value.address,
+  building: form.value.building,
+  floor: form.value.floor,
+  apartment: form.value.apartment,
+});
+
+// This device remembers the last address in parts, so the next order fills them back in.
+const SAVED_ADDRESS_KEY = "saadawy-address";
+function rememberAddress() {
+  try {
+    const { governorate, area, address, building, floor, apartment } = form.value;
+    localStorage.setItem(SAVED_ADDRESS_KEY, JSON.stringify({ governorate, area, address, building, floor, apartment }));
+  } catch {
+    // private mode etc.: nothing to remember
+  }
+}
+function restoreAddress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_ADDRESS_KEY) || "null");
+    if (!saved || typeof saved !== "object") return false;
+    form.value.governorate ||= saved.governorate || "";
+    for (const key of ["area", "address", "building", "floor", "apartment"]) {
+      form.value[key] ||= typeof saved[key] === "string" ? saved[key] : "";
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const couponCode = ref("");
 const appliedCoupon = ref(null);
@@ -244,6 +344,7 @@ const finalTotal = computed(() => {
 });
 
 onMounted(async () => {
+  const restored = restoreAddress();
   if (!user.value) return;
 
   const meta = user.value.user_metadata ?? {};
@@ -254,8 +355,11 @@ onMounted(async () => {
     const lastOrder = orders[0];
     if (lastOrder) {
       form.value.phone ||= lastOrder.phone || "";
-      form.value.governorate ||= lastOrder.governorate || "";
-      form.value.address ||= lastOrder.address || "";
+      if (!restored) {
+        form.value.governorate ||= lastOrder.governorate || "";
+        // Orders from before the address had parts: their free text goes in the street box.
+        if (!/عمارة /.test(lastOrder.address || "")) form.value.address ||= lastOrder.address || "";
+      }
     }
   } catch {
     // prefill is a convenience; the form still works empty
@@ -287,11 +391,12 @@ function removeCoupon() {
 
 // What the success page shows (and the card flow's WhatsApp message uses) after the cart is cleared.
 function saveLastOrder(order) {
+  rememberMyOrder(order.order_number, normalizePhone(form.value.phone))
   sessionStorage.setItem('lastOrder', JSON.stringify({
     orderNumber: order.order_number,
     customerName: form.value.customerName,
     phone: form.value.phone,
-    address: form.value.address,
+    address: order.address || composeAddress(addressParts()),
     paymentMethod: form.value.paymentMethod,
     items: cart.items,
     discount: appliedCoupon.value?.discount || 0,
@@ -308,6 +413,14 @@ async function handleSubmit() {
     return
   }
 
+  // Same rule the server uses (shared/utils/address.ts).
+  const missing = missingAddressPart(addressParts())
+  if (missing) {
+    addressError.value = { field: missing, message: t(`errors.${missing}`) }
+    document.getElementById(`checkout-${missing}`)?.focus()
+    return
+  }
+
   isSubmitting.value = true
 
   try {
@@ -317,13 +430,14 @@ async function handleSubmit() {
         customerName: form.value.customerName,
         phone: form.value.phone,
         governorate: form.value.governorate,
-        address: form.value.address,
+        address: addressParts(),
         paymentMethod: form.value.paymentMethod,
         items: cart.items,
         total: cart.subtotal,
         couponCode: appliedCoupon.value?.code || undefined
       }
     })
+    rememberAddress()
 
     if (form.value.paymentMethod === 'card') {
       try {

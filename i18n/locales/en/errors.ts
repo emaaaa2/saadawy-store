@@ -15,6 +15,8 @@ export default {
   customerName: 'Please enter your full name',
   phoneInvalid: 'Please enter a valid Egyptian mobile number (e.g. 01012345678)',
   address: 'Please enter your full address',
+  area: 'Please pick or type your area',
+  building: 'Please enter the building number',
   tooManyOpenOrders: 'You already have several orders waiting. Please wait for us to confirm them, or contact us on WhatsApp.',
   tooManyRequests: 'Too many attempts. Please wait a few minutes and try again.',
   spinCodeMissing: 'Enter your gift code',

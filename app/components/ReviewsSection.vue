@@ -45,6 +45,34 @@
           {{ review.comment }}
         </p>
 
+        <NuxtLink
+          v-if="review.product"
+          :to="`/product/${review.product.slug}`"
+          class="group flex items-center gap-3 mb-4 p-2 rounded-xl bg-surface border border-ink/10 hover:border-gold transition"
+        >
+          <div class="w-16 h-16 shrink-0 rounded-lg bg-tint overflow-hidden">
+            <NuxtImg
+              v-if="!failedImages[review.id]"
+              :src="review.product.image"
+              :alt="$pname(review.product)"
+              :width="128"
+              :height="128"
+              loading="lazy"
+              class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+              @error="failedImages[review.id] = true"
+            />
+            <div v-else class="w-full h-full flex items-center justify-center">
+              <Icon name="mdi:image-outline" class="text-2xl text-ink/30" />
+            </div>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs text-taupe mb-0.5">{{ $t('home.reviews.product') }}</p>
+            <p dir="auto" class="text-sm font-medium text-ink line-clamp-2 group-hover:text-gold transition">
+              {{ $pname(review.product) }}
+            </p>
+          </div>
+        </NuxtLink>
+
         <div class="flex items-center justify-between pt-4 border-t border-ink/10">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-full bg-ink/10 flex items-center justify-center font-semibold text-ink text-sm">
@@ -55,7 +83,6 @@
               <p dir="auto" class="text-xs text-taupe">{{ review.location }}</p>
             </div>
           </div>
-          <p class="text-xs text-taupe">{{ timeAgo(review.created_at) }}</p>
         </div>
       </div>
     </div>
@@ -64,23 +91,7 @@
 </template>
 
 <script setup>
-const { t, tc } = useLang();
-const { data } = await useFetch("/api/reviews", { query: { limit: 6 } });
+const { data } = await useFetch("/api/reviews", { query: { limit: 6, withPhoto: 1 } });
 const reviews = computed(() => data.value?.reviews ?? []);
-
-function timeAgo(dateStr) {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  const units = [
-    { key: "year", secs: 31536000 },
-    { key: "month", secs: 2592000 },
-    { key: "week", secs: 604800 },
-    { key: "day", secs: 86400 },
-  ];
-
-  for (const unit of units) {
-    const count = Math.floor(seconds / unit.secs);
-    if (count >= 1) return tc(`home.reviews.ago.${unit.key}`, count);
-  }
-  return t("home.reviews.today");
-}
+const failedImages = reactive({});
 </script>

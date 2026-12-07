@@ -20,7 +20,18 @@ export default defineEventHandler(async (event) => {
   }
 
   const customerName = typeof body.customerName === 'string' ? body.customerName.trim() : ''
-  const address = typeof body.address === 'string' ? body.address.trim() : ''
+  // Checkout sends the address in parts (area, street, building, floor, apartment); the order keeps
+  // them as one line. A plain string is still accepted from a checkout page opened before the update.
+  let address = ''
+  if (body.address && typeof body.address === 'object') {
+    const parts = cleanAddressParts(body.address)
+    const missing = missingAddressPart(parts)
+    if (missing === 'area') throw customerError(400, 'area', 'Please enter your area or city')
+    if (missing === 'building') throw customerError(400, 'building', 'Please enter the building number')
+    if (!missing) address = composeAddress(parts)
+  } else if (typeof body.address === 'string') {
+    address = body.address.trim()
+  }
   const phone = normalizePhone(body.phone)
   if (customerName.length < 2 || customerName.length > 100) {
     throw customerError(400, 'customerName', 'Please enter your full name')
@@ -230,6 +241,7 @@ export default defineEventHandler(async (event) => {
     order: {
       order_number: orderNumber,
       customer_name: customerName,
+      address,
       total
     }
   }

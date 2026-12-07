@@ -106,11 +106,22 @@
       </div>
 
       <div class="text-center">
+        <!-- Transfers already have their WhatsApp button (screenshot) above. -->
+        <a
+          v-if="!isTransfer"
+          :href="contactUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex w-full items-center justify-center gap-2 bg-[#25D366] text-white px-6 py-3 rounded-full font-semibold hover:opacity-90 transition mb-3"
+        >
+          <Icon name="mdi:whatsapp" class="text-xl" />
+          {{ $t('checkout.success.contactWhatsApp') }}
+        </a>
         <NuxtLink to="/" class="inline-block bg-olive text-beige px-6 py-3 rounded-full font-semibold hover:bg-gold hover:text-olive transition">
           {{ $t('checkout.success.continueShopping') }}
         </NuxtLink>
         <div class="mt-4">
-          <NuxtLink to="/track-order" class="text-sm text-gold hover:underline">
+          <NuxtLink :to="trackLink" class="text-sm text-gold hover:underline">
             {{ $t('checkout.success.trackOrder') }}
           </NuxtLink>
         </div>
@@ -145,14 +156,24 @@
         <Icon name="mdi:whatsapp" class="text-xl" />
         {{ $t('checkout.success.sendWhatsApp') }}
       </a>
-      <br v-if="paymentSucceeded && whatsappUrl" />
+      <a
+        v-else
+        :href="contactUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 bg-[#25D366] text-white px-6 py-3 rounded-full font-semibold hover:opacity-90 transition mb-3"
+      >
+        <Icon name="mdi:whatsapp" class="text-xl" />
+        {{ $t('checkout.success.contactWhatsApp') }}
+      </a>
+      <br />
 
       <NuxtLink to="/" class="bg-olive text-beige px-6 py-3 rounded-full font-semibold hover:bg-gold hover:text-olive transition">
         {{ $t('checkout.success.continueShopping') }}
       </NuxtLink>
 
       <div v-if="paymentSucceeded || paymentPending" class="mt-4">
-        <NuxtLink to="/track-order" class="text-sm text-gold hover:underline">
+        <NuxtLink :to="trackLink" class="text-sm text-gold hover:underline">
           {{ $t('checkout.success.trackOrder') }}
         </NuxtLink>
       </div>
@@ -178,6 +199,8 @@ const order = ref(null)
 const whatsappUrl = ref('')
 
 const orderNumber = computed(() => order.value?.orderNumber || String(route.query.order || ''))
+// The track page fills in the number (and this device's phone for it) and looks the order up.
+const trackLink = computed(() => (orderNumber.value ? { path: '/track-order', query: { order: orderNumber.value } } : '/track-order'))
 const paymentMethod = computed(() => order.value?.paymentMethod || String(route.query.method || 'cash_on_delivery'))
 const isTransfer = computed(() => paymentMethod.value === 'bank_transfer')
 
@@ -194,6 +217,15 @@ const transferAccounts = computed(() => {
       note: s.bankAccountName && t('checkout.whatsapp.accountName', { value: s.bankAccountName }),
     },
   ].filter(Boolean)
+})
+
+// "Talk to us" on WhatsApp, with the order number already in the message.
+const contactUrl = computed(() => {
+  const lines = [
+    t('checkout.whatsapp.contact'),
+    orderNumber.value && t('checkout.whatsapp.orderNumber', { value: orderNumber.value }),
+  ].filter(Boolean)
+  return `https://wa.me/${toWhatsAppNumber(settings.value.whatsappOrders)}?text=${encodeURIComponent(lines.join('\n'))}`
 })
 
 // WhatsApp chat with the store, ready for the customer to attach the transfer screenshot.

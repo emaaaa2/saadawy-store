@@ -109,6 +109,7 @@ export default {
     title: 'What Our Customers Say',
     write: 'Write a Review',
     verified: 'Verified',
+    product: 'Reviewed product',
     today: 'Today',
     ago: {
       year: '{count} year ago | {count} years ago',

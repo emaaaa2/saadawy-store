@@ -7,6 +7,25 @@
       <h1 class="text-phi-h1 font-bold text-ink">{{ $t('checkout.track.title') }}</h1>
     </div>
 
+    <div v-if="!order && savedOrders.length" class="mb-6">
+      <p class="text-sm font-medium text-ink mb-2">{{ $t('checkout.track.yourOrders') }}</p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-for="saved in savedOrders"
+          :key="saved.orderNumber"
+          type="button"
+          :disabled="isLoading"
+          class="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-sm text-ink hover:border-gold transition disabled:opacity-50"
+          @click="trackSaved(saved)"
+        >
+          <Icon name="mdi:package-variant" class="text-base text-gold" />
+          <span dir="ltr">{{ saved.orderNumber }}</span>
+          <span class="text-xs text-taupe">· {{ date(saved.placedAt) }}</span>
+        </button>
+      </div>
+      <p class="text-xs text-taupe mt-2">{{ $t('checkout.track.yourOrdersHint') }}</p>
+    </div>
+
     <form v-if="!order" class="space-y-4" @submit.prevent="handleTrack">
       <div>
         <label for="track-order-number" class="block text-sm font-medium text-ink mb-1">{{ $t('checkout.track.orderNumber') }}</label>
@@ -154,6 +173,27 @@ const stepIndex = computed(() => {
   const status = order.value.status === "awaiting_payment" ? "pending" : order.value.status;
   return steps.findIndex((s) => s.value === status);
 });
+
+// Orders placed on this device: one tap tracks them, and "Track order" after checkout
+// (?order=SDW-…) fills in the number and its phone and looks it up straight away.
+const route = useRoute();
+const savedOrders = ref([]);
+
+onMounted(() => {
+  savedOrders.value = myOrders();
+  const wanted = typeof route.query.order === "string" ? route.query.order.trim() : "";
+  const match = wanted
+    ? savedOrders.value.find((o) => o.orderNumber === wanted) ?? { orderNumber: wanted, phone: "" }
+    : savedOrders.value[0];
+  if (!match) return;
+  form.value = { orderNumber: match.orderNumber, phone: match.phone };
+  if (wanted && match.phone) handleTrack();
+});
+
+function trackSaved(saved) {
+  form.value = { orderNumber: saved.orderNumber, phone: saved.phone };
+  handleTrack();
+}
 
 async function handleTrack() {
   errorMessage.value = "";
