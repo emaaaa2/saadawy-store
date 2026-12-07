@@ -226,29 +226,21 @@
             {{ $t('checkout.success.transferStepsTitle') }}
           </h3>
           <template v-if="transferAccounts.length">
-            <p class="text-sm text-ink mb-3">{{ $t('checkout.success.transferAmount', { amount: price(finalTotal) }) }}</p>
-            <ul class="space-y-2 mb-4">
-              <li
-                v-for="account in transferAccounts"
-                :key="account.key"
-                class="flex items-center justify-between gap-3 bg-surface rounded-xl px-4 py-3"
-              >
-                <div class="min-w-0">
-                  <p class="text-xs text-taupe">{{ account.label }}</p>
-                  <p class="font-semibold text-ink break-all" dir="ltr">{{ account.value }}</p>
-                  <p v-if="account.note" class="text-xs text-taupe">{{ account.note }}</p>
-                </div>
-                <button
-                  type="button"
-                  class="shrink-0 text-gold hover:text-ink transition p-2"
-                  :aria-label="$t('checkout.success.copy')"
-                  @click="copyText(account.value)"
-                >
-                  <Icon name="mdi:content-copy" class="text-xl" />
-                </button>
-              </li>
-            </ul>
-            <PaymentProofFields id="checkout-proof" v-model:file="proofFile" v-model:sender="proofSender" optional />
+            <p class="text-sm text-ink mb-3">
+              <i18n-t keypath="checkout.proof.total" tag="span" scope="global">
+                <template #amount><strong class="whitespace-nowrap">{{ price(finalTotal) }}</strong></template>
+              </i18n-t>
+            </p>
+            <PaymentProofFields
+              id="checkout-proof"
+              v-model:channel="proofChannel"
+              v-model:file="proofFile"
+              v-model:sender="proofSender"
+              v-model:amount="proofAmount"
+              :accounts="transferAccounts"
+              :expected-amount="finalTotal"
+              optional
+            />
             <p class="text-xs text-taupe mt-2">{{ $t('checkout.proof.later') }}</p>
           </template>
           <p v-else class="flex gap-2 text-xs leading-relaxed text-ink">
@@ -427,15 +419,8 @@ function removeCoupon() {
 const transferAccounts = useTransferAccounts();
 const proofFile = ref(null);
 const proofSender = ref("");
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.show(t("checkout.success.copied", { text }));
-  } catch {
-    // clipboard unavailable; the number is on screen to copy by hand
-  }
-}
+const proofChannel = ref("");
+const proofAmount = ref("");
 
 // What the success page shows (and the card flow's WhatsApp message uses) after the cart is cleared.
 function saveLastOrder(order, extra = {}) {
@@ -514,7 +499,7 @@ async function handleSubmit() {
     let proofSent = false
     if (form.value.paymentMethod === 'bank_transfer' && proofFile.value) {
       try {
-        await uploadPaymentProof({ orderNumber: order.order_number, phone: form.value.phone, file: proofFile.value, sender: proofSender.value })
+        await uploadPaymentProof({ orderNumber: order.order_number, phone: form.value.phone, file: proofFile.value, channel: proofChannel.value, sender: proofSender.value, amount: proofAmount.value })
         proofSent = true
       } catch (proofError) {
         // The order is saved; the success page offers the upload again.
@@ -522,7 +507,7 @@ async function handleSubmit() {
         console.error(proofError)
       }
     }
-    saveLastOrder(order, { proofSent })
+    saveLastOrder(order, { proofSent, proofChannel: proofChannel.value, proofSender: proofSender.value, proofAmount: proofAmount.value })
     cart.clearCart()
     await navigateTo({
       path: '/checkout/success',

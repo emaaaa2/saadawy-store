@@ -162,7 +162,7 @@ export default {
     proof: {
       title: 'Transfer proof',
       attached: 'Customer uploaded the transfer screenshot',
-      sender: 'Sent from:',
+      sender: 'Transfer details:',
       open: 'Open photo',
       none: 'No transfer screenshot uploaded yet (it may have come on WhatsApp).',
     },

@@ -34,8 +34,21 @@ export default {
   apartmentPlaceholder: 'مثال: 5',
   optional: '(اختياري)',
   proof: {
-    sender: 'حوّلت من رقم / حساب إنستاباي',
-    senderPlaceholder: 'مثال: 01012345678',
+    total: 'المبلغ اللي هتحوّله: {amount}',
+    channel: 'هتدفع بإيه؟',
+    anyWallet: 'تقدر تحوّل من أي محفظة (فودافون، اتصالات، أورنج، وي)',
+    amount: 'المبلغ اللي حوّلته',
+    currency: 'ج.م',
+    sender: {
+      vodafone: 'رقم المحفظة اللي حوّلت منه',
+      instapay: 'اسمك أو حسابك على إنستاباي',
+      bank: 'اسم صاحب الحساب اللي حوّل',
+    },
+    senderPlaceholder: {
+      vodafone: '01012345678',
+      instapay: "مثال: ahmed{'@'}instapay",
+      bank: 'الاسم زي ما هو في البنك',
+    },
     screenshot: 'سكرين شوت التحويل',
     pick: 'ارفع صورة التحويل',
     pickHint: 'من معرض الصور على موبايلك',

@@ -7,6 +7,8 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 
 const MAX_BYTES = 4 * 1024 * 1024
 const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+// The ways to pay from Dashboard → Settings (keys of useTransferAccounts), in Arabic for the shop.
+const CHANNEL_LABELS: Record<string, string> = { vodafone: 'محفظة إلكترونية', instapay: 'إنستاباي', bank: 'تحويل بنكي' }
 
 export default defineEventHandler(async (event) => {
   await rateLimit(event, 'paymentProof')
@@ -18,6 +20,12 @@ export default defineEventHandler(async (event) => {
   const orderNumber = field('orderNumber')
   const phone = field('phone')
   const sender = field('sender').replace(/\s+/g, ' ').slice(0, 100)
+  const channel = CHANNEL_LABELS[field('channel')] ?? ''
+  // "١٥٠", "150.5", "150 ج" → 150 / 150.5; anything else is left out.
+  const amountNumber = Number(toLatinDigits(field('amount')).replace(/[,٬]/g, '').replace(/٫/g, '.').replace(/[^\d.]/g, ''))
+  const amount = amountNumber > 0 && amountNumber < 1_000_000 ? Math.round(amountNumber * 100) / 100 : null
+  // One line for the dashboard (orders.payment_sender), e.g. "إنستاباي · من: Ahmed · المبلغ: 150 ج.م".
+  const paymentDetails = [channel, sender && `من: ${sender}`, amount && `المبلغ: ${amount} ج.م`].filter(Boolean).join(' · ')
 
   if (!file) throw customerError(400, 'proofMissing', 'Choose the screenshot of your transfer')
   const extension = EXTENSIONS[file.type ?? '']
@@ -44,7 +52,7 @@ export default defineEventHandler(async (event) => {
 
   const { error } = await client
     .from('orders')
-    .update({ payment_proof: path, payment_sender: sender || null, payment_proof_at: new Date().toISOString() })
+    .update({ payment_proof: path, payment_sender: paymentDetails || null, payment_proof_at: new Date().toISOString() })
     .eq('id', order.id)
   if (error) {
     await storage.remove([path])

@@ -34,8 +34,21 @@ export default {
   apartmentPlaceholder: 'e.g. 5',
   optional: '(optional)',
   proof: {
-    sender: 'Sent from (number or InstaPay account)',
-    senderPlaceholder: 'e.g. 01012345678',
+    total: 'Amount to transfer: {amount}',
+    channel: 'How will you pay?',
+    anyWallet: 'You can send from any wallet (Vodafone, Etisalat, Orange, WE)',
+    amount: 'Amount you transferred',
+    currency: 'EGP',
+    sender: {
+      vodafone: 'Wallet number you sent from',
+      instapay: 'Your InstaPay name or address',
+      bank: 'Name on the sending account',
+    },
+    senderPlaceholder: {
+      vodafone: '01012345678',
+      instapay: "e.g. ahmed{'@'}instapay",
+      bank: 'Name as it appears at the bank',
+    },
     screenshot: 'Transfer screenshot',
     pick: 'Upload the transfer screenshot',
     pickHint: "From your phone's photo gallery",

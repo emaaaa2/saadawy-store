@@ -32,7 +32,7 @@
           {{ $t('checkout.success.transferStepsTitle') }}
         </h2>
 
-        <template v-if="transferAccounts.length">
+        <template v-if="transferAccounts.length && !showProofForm">
           <p class="text-sm text-ink mb-3">
             {{ order ? $t('checkout.success.transferAmount', { amount: price(order.total) }) : $t('checkout.success.transferToAny') }}
           </p>
@@ -58,7 +58,7 @@
             </li>
           </ul>
         </template>
-        <p v-else class="text-sm text-ink mb-3">{{ $t('checkout.success.noAccounts') }}</p>
+        <p v-else-if="!transferAccounts.length" class="text-sm text-ink mb-3">{{ $t('checkout.success.noAccounts') }}</p>
 
         <!-- The screenshot already reached the order (at checkout or just now). -->
         <p v-if="proofSent" class="flex gap-2 rounded-xl bg-sage/10 p-3 text-sm font-semibold text-ink mb-3">
@@ -68,12 +68,25 @@
 
         <!-- Not yet: upload it here (needs this order's phone, kept from checkout), or send it on WhatsApp. -->
         <template v-else>
-          <form v-if="order?.phone" class="rounded-xl bg-surface p-4 mb-4" @submit.prevent="sendProof">
+          <form v-if="showProofForm" class="mb-4" @submit.prevent="sendProof">
+            <p class="text-sm text-ink mb-3">
+              <i18n-t keypath="checkout.proof.total" tag="span" scope="global">
+                <template #amount><strong class="whitespace-nowrap">{{ price(order.total) }}</strong></template>
+              </i18n-t>
+            </p>
             <p class="flex gap-2 text-sm font-semibold text-ink mb-3">
               <Icon name="mdi:camera-outline" class="text-lg text-gold shrink-0 mt-px" />
               {{ $t('checkout.proof.uploadAfter') }}
             </p>
-            <PaymentProofFields id="success-proof" v-model:file="proofFile" v-model:sender="proofSender" />
+            <PaymentProofFields
+              id="success-proof"
+              v-model:channel="proofChannel"
+              v-model:file="proofFile"
+              v-model:sender="proofSender"
+              v-model:amount="proofAmount"
+              :accounts="transferAccounts"
+              :expected-amount="order.total"
+            />
             <button
               type="submit"
               :disabled="!proofFile || isSendingProof"
@@ -255,6 +268,16 @@ const screenshotUrl = computed(() => {
 // Transfer screenshot sent from here (or already sent with the order at checkout).
 const proofFile = ref(null)
 const proofSender = ref('')
+const proofChannel = ref('')
+const proofAmount = ref('')
+// What the customer already picked / typed at checkout, if they didn't send the screenshot there.
+watch(order, (saved) => {
+  if (!saved) return
+  proofChannel.value ||= saved.proofChannel || ''
+  proofSender.value ||= saved.proofSender || ''
+  proofAmount.value ||= saved.proofAmount || ''
+}, { immediate: true })
+const showProofForm = computed(() => !proofSent.value && Boolean(order.value?.phone))
 const isSendingProof = ref(false)
 const proofSent = computed(() => Boolean(order.value?.proofSent))
 
@@ -262,7 +285,7 @@ async function sendProof() {
   if (!proofFile.value || !order.value?.phone) return
   isSendingProof.value = true
   try {
-    await uploadPaymentProof({ orderNumber: orderNumber.value, phone: order.value.phone, file: proofFile.value, sender: proofSender.value })
+    await uploadPaymentProof({ orderNumber: orderNumber.value, phone: order.value.phone, file: proofFile.value, channel: proofChannel.value, sender: proofSender.value, amount: proofAmount.value })
     order.value = { ...order.value, proofSent: true }
     sessionStorage.setItem('lastOrder', JSON.stringify(order.value))
     proofFile.value = null

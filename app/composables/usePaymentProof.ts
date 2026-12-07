@@ -44,11 +44,20 @@ async function shrinkImage(file: File): Promise<Blob> {
 }
 
 /** Sends the screenshot (and the number it was sent from) to the order. Throws the API error. */
-export async function uploadPaymentProof(input: { orderNumber: string; phone: string; file: File; sender: string }) {
+export async function uploadPaymentProof(input: {
+  orderNumber: string
+  phone: string
+  file: File
+  channel: string
+  sender: string
+  amount: string
+}) {
   const body = new FormData()
   body.append('orderNumber', input.orderNumber)
   body.append('phone', input.phone)
+  body.append('channel', input.channel)
   body.append('sender', input.sender)
+  body.append('amount', input.amount)
   body.append('file', await shrinkImage(input.file), 'transfer.jpg')
   await $fetch('/api/orders/payment-proof', { method: 'POST', body })
 }
