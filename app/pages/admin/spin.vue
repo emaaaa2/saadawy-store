@@ -47,76 +47,16 @@
               </div>
             </div>
 
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="adm-label mb-0">{{ $t('admin.spin.products', { count: wheelForm.products.length, max: MAX_SEGMENTS }) }}</span>
+            <div class="rounded-lg border border-stone-200 px-4 py-3 flex flex-wrap items-center gap-3">
+              <Icon name="mdi:gift-outline" class="text-xl text-gold" />
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium text-stone-800">{{ $t('admin.spin.gifts.summary', { count: wheelForm.products.length, available: availableGifts }) }}</p>
+                <p class="text-xs text-stone-500">{{ $t('admin.spin.gifts.summaryHint') }}</p>
               </div>
-              <p class="adm-hint mb-3">{{ $t('admin.spin.chanceHint') }}</p>
-
-              <ul v-if="wheelForm.products.length" class="divide-y divide-stone-100 border border-stone-200 rounded-lg mb-3">
-                <li v-for="(p, i) in wheelForm.products" :key="`${p.productId}-${i}`" class="flex items-center gap-3 px-3 py-2">
-                  <span class="w-5 text-xs text-stone-400 text-center">{{ i + 1 }}</span>
-                  <AdminProductThumb :src="p.image" :alt="p.name" class="w-10 h-10 rounded-md" />
-                  <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium text-stone-800 truncate">{{ p.name }}</p>
-                    <p class="text-xs" :class="p.stock > 0 ? 'text-stone-500' : 'text-red-600 dark:text-red-400'">
-                      {{ p.stock > 0 ? $t('admin.spin.inStock', { count: p.stock }) : $t('admin.spin.outOfStock') }}
-                    </p>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <input
-                      v-model.number="p.weight"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="1"
-                      class="adm-input !w-16 !h-8 text-center"
-                      :aria-label="$t('admin.spin.chanceOf', { name: p.name })"
-                    >
-                    <span class="w-11 text-xs text-stone-500 tabular-nums">{{ chancePercent(p) }}</span>
-                  </div>
-                  <div class="flex items-center">
-                    <button type="button" class="adm-icon-btn" :disabled="i === 0" :aria-label="$t('admin.spin.moveUp')" @click="move(i, -1)">
-                      <Icon name="mdi:arrow-up" class="text-base" />
-                    </button>
-                    <button type="button" class="adm-icon-btn" :disabled="i === wheelForm.products.length - 1" :aria-label="$t('admin.spin.moveDown')" @click="move(i, 1)">
-                      <Icon name="mdi:arrow-down" class="text-base" />
-                    </button>
-                    <button type="button" class="adm-icon-btn hover:!text-red-600" :aria-label="$t('admin.common.remove')" @click="wheelForm.products.splice(i, 1)">
-                      <Icon name="mdi:close" class="text-base" />
-                    </button>
-                  </div>
-                </li>
-              </ul>
-              <p v-else class="text-sm text-stone-500 border border-dashed border-stone-300 rounded-lg px-4 py-6 text-center mb-3">
-                {{ $t('admin.spin.noProducts') }}
-              </p>
-
-              <div v-if="wheelForm.products.length < MAX_SEGMENTS" class="relative">
-                <Icon name="mdi:magnify" class="absolute start-3 top-1/2 -translate-y-1/2 text-stone-400" />
-                <input
-                  v-model="search"
-                  type="search"
-                  :placeholder="$t('admin.spin.searchProducts')"
-                  class="adm-input ps-9"
-                  @focus="searchOpen = true"
-                  @blur="closeSearchSoon"
-                >
-                <ul v-if="searchOpen && search.trim()" class="absolute z-20 inset-x-0 mt-1 max-h-72 overflow-y-auto bg-surface border border-stone-200 rounded-lg shadow-lg">
-                  <li v-if="searching" class="px-3 py-3 text-sm text-stone-500">{{ $t('admin.spin.searching') }}</li>
-                  <li v-else-if="!results.length" class="px-3 py-3 text-sm text-stone-500">{{ $t('admin.spin.noResults') }}</li>
-                  <li v-for="r in results" v-else :key="r.id">
-                    <button type="button" class="w-full flex items-center gap-3 px-3 py-2 text-start hover:bg-stone-50" @mousedown.prevent="addProduct(r)">
-                      <AdminProductThumb :src="r.image" :alt="r.name" class="w-9 h-9 rounded-md" />
-                      <span class="min-w-0 flex-1">
-                        <span class="block text-sm text-stone-800 truncate">{{ r.name }}</span>
-                        <span class="block text-xs text-stone-500">{{ r.sku }} · {{ $t('admin.spin.inStock', { count: r.stock }) }}</span>
-                      </span>
-                      <Icon name="mdi:plus" class="text-stone-400" />
-                    </button>
-                  </li>
-                </ul>
-              </div>
+              <NuxtLink to="/admin/spin-gifts" class="adm-btn adm-btn-secondary adm-btn-sm">
+                <Icon name="mdi:pencil-outline" class="text-sm" />
+                {{ $t('admin.spin.gifts.edit') }}
+              </NuxtLink>
             </div>
           </div>
 
@@ -345,7 +285,6 @@ definePageMeta({
 const { t } = useLang()
 useSeoMeta({ title: () => t('admin.spin.metaTitle'), robots: 'noindex' })
 
-const MAX_SEGMENTS = 16
 const origin = useRequestURL().origin
 const toast = useToastStore()
 const { confirm } = useAdminConfirm()
@@ -367,24 +306,8 @@ watch(() => data.value?.wheel, (wheel) => {
   }
 }, { immediate: true })
 
-const totalWeight = computed(() => {
-  const inStock = wheelForm.value.products.filter((p) => p.stock > 0 && p.weight > 0)
-  const pool = inStock.length ? inStock : wheelForm.value.products.filter((p) => p.weight > 0)
-  return pool.reduce((sum, p) => sum + (Number(p.weight) || 0), 0)
-})
-
-// The chance the server really uses: products out of stock are skipped while others are in stock.
-function chancePercent(p) {
-  const anyInStock = wheelForm.value.products.some((x) => x.stock > 0 && x.weight > 0)
-  if (!p.weight || !totalWeight.value || (anyInStock && p.stock <= 0)) return '0%'
-  return `${Math.round((p.weight / totalWeight.value) * 100)}%`
-}
-
-function move(i, step) {
-  const list = wheelForm.value.products
-  const [item] = list.splice(i, 1)
-  list.splice(i + step, 0, item)
-}
+// Gifts that can still come up (chance above 0 and some left).
+const availableGifts = computed(() => wheelForm.value.products.filter((p) => p.weight > 0 && (p.quantity === null || p.quantity > 0)).length)
 
 async function saveWheel() {
   savingWheel.value = true
@@ -396,7 +319,6 @@ async function saveWheel() {
         enabled: f.enabled,
         titleAr: f.titleAr,
         titleEn: f.titleEn,
-        segments: f.products.map((p) => ({ productId: p.productId, weight: Number(p.weight) || 0 })),
       },
     })
     toast.show(t('admin.spin.saved'))
@@ -412,42 +334,6 @@ async function previewSpin() {
   previewSpinning.value = true
   await previewRef.value?.spinTo(Math.floor(Math.random() * wheelForm.value.products.length))
   previewSpinning.value = false
-}
-
-// Product search
-const search = ref('')
-const searchOpen = ref(false)
-const searching = ref(false)
-const results = ref([])
-let searchTimer = null
-let searchId = 0
-
-watch(search, (value) => {
-  clearTimeout(searchTimer)
-  if (!value.trim()) { results.value = []; return }
-  searching.value = true
-  searchTimer = setTimeout(async () => {
-    const id = ++searchId
-    try {
-      const res = await $fetch('/api/admin/spin/products', { query: { search: value } })
-      if (id === searchId) results.value = res.products
-    } catch (err) {
-      toast.error(adminErrorMessage(err))
-    } finally {
-      if (id === searchId) searching.value = false
-    }
-  }, 250)
-})
-
-function closeSearchSoon() {
-  setTimeout(() => { searchOpen.value = false }, 150)
-}
-
-function addProduct(r) {
-  if (wheelForm.value.products.length >= MAX_SEGMENTS) return
-  wheelForm.value.products.push({ productId: r.id, weight: 1, name: r.name, nameEn: '', image: r.image ?? '', slug: '', stock: r.stock ?? 0 })
-  search.value = ''
-  searchOpen.value = false
 }
 
 // ---- Winners (null until supabase_add_spin_winners.sql has been run) ----

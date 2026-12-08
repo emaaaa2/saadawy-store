@@ -6,11 +6,17 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 export const SPIN_MIN_SEGMENTS = 2
 export const SPIN_MAX_SEGMENTS = 16
 export const SPIN_MAX_WEIGHT = 100
+export const SPIN_MAX_QUANTITY = 100000
 export const SPIN_CODE_PATTERN = /^[A-Z0-9_-]{3,30}$/
 
 export interface SpinSegment {
   productId: string
+  /** Chance of landing here, as a percentage (0–100, one decimal). 0 = shown but never wins. */
   weight: number
+  /** Gifts left; null = no limit. At 0 the product stays on the wheel but is never picked. */
+  quantity: number | null
+  /** How many the wheel has given out. */
+  given: number
 }
 
 export interface SpinWheelConfig {
@@ -22,7 +28,11 @@ export interface SpinWheelConfig {
 
 export interface SpinWheelProduct {
   productId: string
+  /** Its place in spin_wheel.segments (products that were deleted are left out of the list). */
+  segmentIndex: number
   weight: number
+  quantity: number | null
+  given: number
   name: string
   nameEn: string
   image: string
@@ -44,8 +54,15 @@ export function sanitizeSegments(input: unknown): SpinSegment[] {
   for (const item of input.slice(0, SPIN_MAX_SEGMENTS)) {
     const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
     if (!isUuid(v.productId)) continue
-    const weight = Math.round(Number(v.weight))
-    result.push({ productId: v.productId, weight: Number.isFinite(weight) ? Math.min(Math.max(weight, 0), SPIN_MAX_WEIGHT) : 1 })
+    const weight = Math.round(Number(v.weight) * 10) / 10
+    const quantity = v.quantity === null || v.quantity === undefined || v.quantity === '' ? null : Math.floor(Number(v.quantity))
+    const given = Math.floor(Number(v.given))
+    result.push({
+      productId: v.productId,
+      weight: Number.isFinite(weight) ? Math.min(Math.max(weight, 0), SPIN_MAX_WEIGHT) : 1,
+      quantity: quantity === null || !Number.isFinite(quantity) ? null : Math.min(Math.max(quantity, 0), SPIN_MAX_QUANTITY),
+      given: Number.isFinite(given) && given > 0 ? given : 0,
+    })
   }
   return result
 }
@@ -62,7 +79,7 @@ export function generateSpinCode(length = 8) {
 }
 
 /** The wheel's settings; `isSetUp` is false until supabase_add_spin_wheel.sql has been run. */
-export async function getSpinWheel(event: H3Event): Promise<SpinWheelConfig & { isSetUp: boolean }> {
+export async function getSpinWheel(event: H3Event): Promise<SpinWheelConfig & { isSetUp: boolean; updatedAt: string | null }> {
   const { data, error } = await serverSupabaseServiceRole(event)
     .from('spin_wheel')
     .select('*')
@@ -71,6 +88,7 @@ export async function getSpinWheel(event: H3Event): Promise<SpinWheelConfig & { 
 
   return {
     isSetUp: !error && !!data,
+    updatedAt: data?.updated_at ?? null,
     enabled: !!data?.enabled,
     titleAr: data?.title_ar ?? '',
     titleEn: data?.title_en ?? '',
@@ -94,12 +112,15 @@ export async function getWheelProducts(event: H3Event, segments: SpinSegment[]):
   const byId = new Map(((data ?? []) as ProductRow[]).map((product) => [product.id, product]))
   // A photo link whose file isn't in storage would show an empty circle; the wheel shows the name instead.
   const storedImages = await getStoredImageNames(event)
-  return segments.flatMap((segment) => {
+  return segments.flatMap((segment, segmentIndex) => {
     const product = byId.get(segment.productId)
     if (!product) return []
     return [{
       productId: segment.productId,
+      segmentIndex,
       weight: segment.weight,
+      quantity: segment.quantity,
+      given: segment.given,
       name: product.name ?? '',
       nameEn: product.name_en ?? '',
       image: hasStoredImage(product.image, storedImages) ? product.image ?? '' : '',
@@ -109,20 +130,26 @@ export async function getWheelProducts(event: H3Event, segments: SpinSegment[]):
   })
 }
 
-/** Where the wheel stops: the code's fixed prize if it has one, otherwise a weighted draw (in-stock products first). */
+/** Whether the wheel may still land on this gift: a chance above 0 and gifts left. */
+export function isGiftAvailable(p: { weight: number; quantity: number | null }) {
+  return p.weight > 0 && (p.quantity === null || p.quantity > 0)
+}
+
+/**
+ * Where the wheel stops: the code's fixed prize if it has one, otherwise a draw by the chances
+ * among the gifts that are still available. -1 when every gift has run out.
+ */
 export function pickSegment(products: SpinWheelProduct[], fixedProductId: string | null) {
   if (fixedProductId) {
     const matches = products.map((p, index) => (p.productId === fixedProductId ? index : -1)).filter((index) => index >= 0)
     if (matches.length) return matches[randomInt(matches.length)]!
   }
 
-  const weighted = products.map((p, index) => ({ index, weight: p.weight, inStock: p.stock > 0 })).filter((s) => s.weight > 0)
-  const inStock = weighted.filter((s) => s.inStock)
-  const pool = inStock.length ? inStock : weighted
-  if (!pool.length) return randomInt(products.length)
+  const pool = products.map((p, index) => ({ index, weight: p.weight, available: isGiftAvailable(p) })).filter((s) => s.available)
+  if (!pool.length) return -1
 
   const total = pool.reduce((sum, s) => sum + s.weight, 0)
-  let roll = randomInt(total)
+  let roll = randomFraction() * total
   for (const s of pool) {
     if (roll < s.weight) return s.index
     roll -= s.weight
@@ -130,8 +157,46 @@ export function pickSegment(products: SpinWheelProduct[], fixedProductId: string
   return pool[pool.length - 1]!.index
 }
 
+/**
+ * Takes one gift off the count of the segment the wheel landed on (and counts it as given).
+ * Safe when two spins happen at once: the row is only written if nobody changed it since it was
+ * read, otherwise it is read again. False when that gift ran out in the meantime.
+ */
+export async function useUpGift(event: H3Event, product: SpinWheelProduct) {
+  const client = serverSupabaseServiceRole(event)
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { data, error } = await client.from('spin_wheel').select('segments, updated_at').eq('id', 1).single()
+    if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+
+    const raw = Array.isArray(data.segments) ? [...data.segments] : []
+    const segment = sanitizeSegments([raw[product.segmentIndex]])[0]
+    // The dashboard changed the wheel since the spin started: let the caller pick again.
+    if (!segment || segment.productId !== product.productId) return false
+    if (segment.quantity !== null && segment.quantity <= 0) return false
+
+    raw[product.segmentIndex] = {
+      ...raw[product.segmentIndex],
+      quantity: segment.quantity === null ? null : segment.quantity - 1,
+      given: segment.given + 1,
+    }
+    const { data: updated, error: updateError } = await client
+      .from('spin_wheel')
+      .update({ segments: raw, updated_at: new Date().toISOString() })
+      .eq('id', 1)
+      .eq('updated_at', data.updated_at)
+      .select('id')
+    if (updateError) throw createError({ statusCode: 500, statusMessage: updateError.message })
+    if (updated?.length) return true
+  }
+  throw createError({ statusCode: 503, statusMessage: 'The wheel is busy, try again' })
+}
+
 function randomInt(max: number) {
   return crypto.getRandomValues(new Uint32Array(1))[0]! % max
+}
+
+function randomFraction() {
+  return crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
 }
 
 export function isMissingSpinTable(error: { code?: string; message?: string } | null) {

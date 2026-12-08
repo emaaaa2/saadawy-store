@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const index = pickSegment(products, row.fixed_product_id)
+  if (index < 0) throw customerError(409, 'spinAllGone', 'All the gifts have run out')
   const product = products[index]!
 
   // Only the first spin of a code is saved, even if two tabs press Spin together.
@@ -22,6 +23,9 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   if (!updated?.length) throw customerError(409, 'spinAlreadyUsed', 'This gift code was already used')
+
+  // Count the gift as given (a fixed prize is given even if its count already reached 0).
+  await useUpGift(event, product)
 
   return { alreadySpun: false, prize: spinPrize(products, index) }
 })

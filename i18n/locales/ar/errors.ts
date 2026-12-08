@@ -28,6 +28,7 @@ export default {
   spinCodeInactive: 'كود الهدية ده مبقاش شغال',
   spinClosed: 'عجلة الهدايا مقفولة دلوقتي',
   spinAlreadyUsed: 'كود الهدية ده اتلف بيه قبل كده',
+  spinAllGone: 'كل الهدايا خلصت',
   outOfStock: '{name} خلص من المخزون',
   chooseVariant: 'اختار اللون أو الدرجة لـ {name}',
   reviewName: 'اكتب اسمك',

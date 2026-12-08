@@ -1,7 +1,7 @@
 <template>
   <div>
     <Transition name="adm-fade">
-      <div v-if="isOpen" class="lg:hidden fixed inset-0 z-40 bg-black/50" @click="isOpen = false"></div>
+      <div v-if="isOpen" class="lg:hidden fixed inset-0 z-40 bg-black/50" @click="isOpen = false"/>
     </Transition>
 
     <aside
@@ -11,10 +11,10 @@
       <div class="h-16 shrink-0 flex items-center justify-between gap-2 px-5 border-b border-stone-200">
         <NuxtLink to="/admin" class="flex items-center gap-2.5" @click="isOpen = false">
           <span class="relative w-8 h-8 flex items-center justify-center">
-            <img src="/logo-icon-petals-olive.svg" alt="" class="h-8 absolute dark-logo" />
-            <img src="/logo-icon-frame-olive.svg" alt="" class="h-8 absolute dark-logo" />
+            <img src="/logo-icon-petals-olive.svg" alt="" class="h-8 absolute dark-logo" >
+            <img src="/logo-icon-frame-olive.svg" alt="" class="h-8 absolute dark-logo" >
           </span>
-          <img src="/logo-name-olive.svg" :alt="$t('common.storeName')" class="h-[18px] dark-logo" />
+          <img src="/logo-name-olive.svg" :alt="$t('common.storeName')" class="h-[18px] dark-logo" >
         </NuxtLink>
         <button type="button" class="adm-icon-btn lg:hidden" :aria-label="$t('admin.nav.closeMenu')" @click="isOpen = false">
           <Icon name="mdi:close" class="text-xl" />
@@ -88,6 +88,10 @@ const groups = computed(() => {
     if (section.permission === 'products') {
       group.items.push({ permission: 'categories', label: 'Categories', path: '/admin/categories', icon: 'mdi:shape-outline' })
     }
+    // The wheel's gifts (chance and count of each) come with the gift wheel permission, right under it.
+    if (section.permission === 'spin') {
+      group.items.push({ permission: 'spinGifts', label: 'Gifts', path: '/admin/spin-gifts', icon: 'mdi:gift-outline' })
+    }
   }
   if (access.value?.isOwner) {
     let settings = result.find((g) => g.name === 'Settings')
@@ -104,7 +108,8 @@ const groups = computed(() => {
 })
 
 function isActive(path) {
-  return path === '/admin' ? route.path === '/admin' : route.path.startsWith(path)
+  // Whole path segments only, so /admin/spin isn't also lit up on /admin/spin-gifts.
+  return path === '/admin' ? route.path === '/admin' : route.path === path || route.path.startsWith(`${path}/`)
 }
 
 async function signOut() {

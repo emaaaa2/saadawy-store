@@ -28,6 +28,7 @@ export default {
   spinCodeInactive: 'This gift code is no longer active',
   spinClosed: 'The gift wheel is closed right now',
   spinAlreadyUsed: 'This gift code was already used',
+  spinAllGone: 'All the gifts have run out',
   outOfStock: '{name} is out of stock',
   chooseVariant: 'Please choose a colour or shade for {name}',
   reviewName: 'Please enter your name',
