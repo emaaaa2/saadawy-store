@@ -88,10 +88,6 @@ const groups = computed(() => {
     if (section.permission === 'products') {
       group.items.push({ permission: 'categories', label: 'Categories', path: '/admin/categories', icon: 'mdi:shape-outline' })
     }
-    // The wheel's gifts (chance and count of each) come with the gift wheel permission, right under it.
-    if (section.permission === 'spin') {
-      group.items.push({ permission: 'spinGifts', label: 'Gifts', path: '/admin/spin-gifts', icon: 'mdi:gift-outline' })
-    }
   }
   if (access.value?.isOwner) {
     let settings = result.find((g) => g.name === 'Settings')

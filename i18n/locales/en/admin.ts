@@ -440,6 +440,7 @@ export default {
     saved: 'Gift wheel saved',
     newCode: 'New gift code',
     accountSpin: 'Account',
+    tabs: { wheel: 'Wheel', gifts: 'Gifts', winners: 'Winners & codes' },
     accountSpinHint: 'A customer spun with their account on the website',
     editCode: 'Edit {code}',
     create: 'Create code',

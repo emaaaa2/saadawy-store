@@ -9,7 +9,7 @@
         <Icon name="mdi:open-in-new" class="text-base" />
         {{ $t('admin.spin.viewOnStore') }}
       </NuxtLink>
-      <button v-if="data?.isSetUp" type="button" class="adm-btn adm-btn-secondary" @click="openCreate">
+      <button v-if="data?.isSetUp" type="button" class="adm-btn adm-btn-secondary" @click="setTab('winners'); openCreate()">
         <Icon name="mdi:plus" class="text-base" />
         {{ $t('admin.spin.newCode') }}
       </button>
@@ -24,8 +24,26 @@
     </section>
 
     <template v-else-if="data">
+      <!-- Tabs: the wheel's settings, its gifts, and who won (winners list + codes). -->
+      <div class="flex gap-1 border-b border-stone-200 mb-6 overflow-x-auto" role="tablist">
+        <button
+          v-for="item in tabs"
+          :key="item.key"
+          type="button"
+          role="tab"
+          :aria-selected="tab === item.key"
+          class="inline-flex items-center gap-2 px-4 py-2.5 -mb-px border-b-2 text-sm font-medium whitespace-nowrap transition"
+          :class="tab === item.key ? 'border-olive text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-800'"
+          @click="setTab(item.key)"
+        >
+          <Icon :name="item.icon" class="text-base" />
+          {{ $t(item.label) }}
+          <span v-if="item.count !== undefined" class="adm-badge bg-stone-100 text-stone-600">{{ item.count }}</span>
+        </button>
+      </div>
+
       <!-- The wheel -->
-      <div class="grid xl:grid-cols-[1fr_420px] gap-6 mb-6">
+      <div v-if="tab === 'wheel'" class="grid xl:grid-cols-[1fr_420px] gap-6 mb-6">
         <form id="wheel-form" class="adm-card" @submit.prevent="saveWheel">
           <div class="adm-card-header">
             <h2 class="adm-card-title">{{ $t('admin.spin.wheelTitle') }}</h2>
@@ -53,10 +71,10 @@
                 <p class="text-sm font-medium text-stone-800">{{ $t('admin.spin.gifts.summary', { count: wheelForm.products.length, available: availableGifts }) }}</p>
                 <p class="text-xs text-stone-500">{{ $t('admin.spin.gifts.summaryHint') }}</p>
               </div>
-              <NuxtLink to="/admin/spin-gifts" class="adm-btn adm-btn-secondary adm-btn-sm">
+              <button type="button" class="adm-btn adm-btn-secondary adm-btn-sm" @click="setTab('gifts')">
                 <Icon name="mdi:pencil-outline" class="text-sm" />
                 {{ $t('admin.spin.gifts.edit') }}
-              </NuxtLink>
+              </button>
             </div>
           </div>
 
@@ -82,6 +100,10 @@
         </section>
       </div>
 
+      <!-- The gifts: chances and counts -->
+      <AdminSpinGiftsPanel v-else-if="tab === 'gifts'" ref="giftsPanel" :wheel="data.wheel" :refresh="refresh" />
+
+      <template v-else>
       <!-- Winners shown next to the wheel in shop mode -->
       <section class="adm-card overflow-hidden mb-6">
         <div class="adm-card-header flex-wrap gap-3">
@@ -231,6 +253,7 @@
           </table>
         </div>
       </section>
+      </template>
     </template>
 
     <AdminDrawer v-model:open="isDrawerOpen" :title="editing ? $t('admin.spin.editCode', { code: editing.code }) : $t('admin.spin.newCode')">
@@ -293,6 +316,26 @@ const origin = useRequestURL().origin
 const toast = useToastStore()
 const { confirm } = useAdminConfirm()
 const { data, error, refresh } = await useFetch('/api/admin/spin')
+
+// ---- Tabs (?tab=gifts opens the gifts; the old /admin/spin-gifts link lands there) ----
+const route = useRoute()
+const router = useRouter()
+const TAB_KEYS = ['wheel', 'gifts', 'winners']
+const tab = ref(TAB_KEYS.includes(route.query.tab) ? route.query.tab : 'wheel')
+const giftsPanel = ref(null)
+const tabs = computed(() => [
+  { key: 'wheel', label: 'admin.spin.tabs.wheel', icon: 'mdi:ferris-wheel' },
+  { key: 'gifts', label: 'admin.spin.tabs.gifts', icon: 'mdi:gift-outline', count: data.value?.wheel?.products?.length ?? 0 },
+  { key: 'winners', label: 'admin.spin.tabs.winners', icon: 'mdi:trophy-outline', count: (data.value?.winners?.length ?? 0) + (data.value?.codes?.length ?? 0) },
+])
+
+function setTab(key) {
+  if (key === tab.value) return
+  // Leaving the gifts tab with changes that weren't saved.
+  if (tab.value === 'gifts' && giftsPanel.value?.isDirty && !window.confirm(t('admin.spin.gifts.leaveUnsaved'))) return
+  tab.value = key
+  router.replace({ query: { ...route.query, tab: key === 'wheel' ? undefined : key } })
+}
 
 // ---- Wheel ----
 const wheelForm = ref({ enabled: false, titleAr: '', titleEn: '', products: [] })

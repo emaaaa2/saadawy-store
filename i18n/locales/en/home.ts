@@ -51,6 +51,12 @@ export default {
     text: 'Take our 30-second Beauty Quiz and get products picked just for you.',
     cta: 'Take the Quiz',
   },
+  gifts: {
+    eyebrow: 'Gift wheel',
+    title: 'Gifts waiting on the wheel 🎁',
+    text: '{count} gifts up for grabs right now. See what you could win!',
+    cta: 'See the gifts',
+  },
   categories: {
     eyebrow: 'Explore Our Collections',
     title: 'Shop by Category',

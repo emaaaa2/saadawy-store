@@ -2,7 +2,7 @@
   <div>
     <HomeHero />
     <div v-fade-in>
-      <QuizBanner />
+      <GiftsBanner />
     </div>
     <div v-fade-in>
       <CategoryGrid />

@@ -440,6 +440,7 @@ export default {
     saved: 'اتحفظت عجلة الهدايا',
     newCode: 'كود هدية جديد',
     accountSpin: 'أكونت',
+    tabs: { wheel: 'العجلة', gifts: 'الهدايا', winners: 'الفايزين والأكواد' },
     accountSpinHint: 'لفة عميل بأكونته على الموقع',
     editCode: 'تعديل {code}',
     create: 'اعمل الكود',
