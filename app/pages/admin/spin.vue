@@ -48,8 +48,8 @@
           <div class="adm-card-header">
             <h2 class="adm-card-title">{{ $t('admin.spin.wheelTitle') }}</h2>
             <label class="flex items-center gap-2 text-sm font-medium text-stone-700">
-              {{ wheelForm.enabled ? $t('admin.spin.onStore') : $t('admin.spin.offStore') }}
-              <AdminToggle v-model="wheelForm.enabled" :aria-label="$t('admin.spin.showOnStore')" />
+              <span :class="savedEnabled ? 'text-emerald-700 dark:text-emerald-400' : ''">{{ savedEnabled ? $t('admin.spin.wheelOn') : $t('admin.spin.wheelOff') }}</span>
+              <AdminToggle :model-value="savedEnabled" :disabled="savingEnabled" :aria-label="$t('admin.spin.showOnStore')" @update:model-value="setWheelEnabled" />
             </label>
           </div>
 
@@ -356,6 +356,22 @@ watch(() => data.value?.wheel, (wheel) => {
 // Gifts that can still come up (chance above 0 and some left).
 const availableGifts = computed(() => wheelForm.value.products.filter((p) => p.weight > 0 && (p.quantity === null || p.quantity > 0)).length)
 
+// The on/off switch saves straight away (the titles still use the Save button).
+const savedEnabled = computed(() => !!data.value?.wheel?.enabled)
+const savingEnabled = ref(false)
+async function setWheelEnabled(value) {
+  savingEnabled.value = true
+  try {
+    await $fetch('/api/admin/spin', { method: 'PATCH', body: { enabled: value } })
+    toast.show(t(value ? 'admin.spin.wheelTurnedOn' : 'admin.spin.wheelTurnedOff'))
+    await refresh()
+  } catch (err) {
+    toast.error(adminErrorMessage(err))
+  } finally {
+    savingEnabled.value = false
+  }
+}
+
 async function saveWheel() {
   savingWheel.value = true
   try {
@@ -363,7 +379,6 @@ async function saveWheel() {
     await $fetch('/api/admin/spin', {
       method: 'PATCH',
       body: {
-        enabled: f.enabled,
         titleAr: f.titleAr,
         titleEn: f.titleEn,
       },

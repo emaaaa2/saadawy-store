@@ -13,7 +13,7 @@
           {{ $t('admin.spin.gifts.openPublic') }}
         </NuxtLink>
         <label class="flex items-center gap-2 text-sm font-medium text-stone-700">
-          {{ pageEnabled ? $t('admin.spin.onStore') : $t('admin.spin.offStore') }}
+          <span :class="pageEnabled ? 'text-emerald-700 dark:text-emerald-400' : ''">{{ pageEnabled ? $t('admin.spin.gifts.pageOn') : $t('admin.spin.gifts.pageOff') }}</span>
           <AdminToggle :model-value="pageEnabled" :disabled="savingPage" :aria-label="$t('admin.spin.gifts.publicTitle')" @update:model-value="setPageEnabled" />
         </label>
       </section>
