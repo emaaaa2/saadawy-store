@@ -33,6 +33,30 @@
         </label>
       </section>
 
+      <!-- Who counts as a new account (website spins) -->
+      <section class="adm-card mb-6 px-5 py-4 flex flex-wrap items-center gap-4">
+        <Icon name="mdi:account-star-outline" class="text-2xl text-gold" />
+        <div class="min-w-0 flex-1">
+          <p class="font-medium text-stone-800">{{ $t('admin.spin.gifts.newAccountTitle') }}</p>
+          <p class="text-sm text-stone-500">{{ $t('admin.spin.gifts.newAccountHint') }}</p>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-stone-700">
+          {{ $t('admin.spin.gifts.newAccountDaysBefore') }}
+          <input
+            v-model="newAccountDaysText"
+            type="number"
+            min="0"
+            max="3650"
+            step="1"
+            required
+            class="adm-input !h-9 !w-24 text-center"
+            :aria-label="$t('admin.spin.gifts.newAccountTitle')"
+          >
+          {{ $t('admin.spin.gifts.newAccountDaysAfter') }}
+        </label>
+        <p v-if="newAccountDays === 0" class="w-full text-xs text-amber-700 dark:text-amber-400">{{ $t('admin.spin.gifts.newAccountAll') }}</p>
+      </section>
+
       <!-- Totals -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <AdminStatCard :label="$t('admin.spin.gifts.statGifts')" :value="String(gifts.length)" icon="mdi:gift-outline" />
@@ -44,6 +68,9 @@
       <section class="adm-card overflow-hidden">
         <div class="adm-card-header flex-wrap gap-3">
           <h2 class="adm-card-title">{{ $t('admin.spin.gifts.listTitle', { count: gifts.length, max: MAX_SEGMENTS }) }}</h2>
+          <span v-if="hasNewChances" class="adm-badge bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400">
+            {{ $t('admin.spin.gifts.totalNewPercent', { total: formatPercent(totalNewPercent) }) }}
+          </span>
           <span class="adm-badge" :class="totalPercent === 100 ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400'">
             {{ $t('admin.spin.gifts.totalPercent', { total: formatPercent(totalPercent) }) }}
           </span>
@@ -51,18 +78,20 @@
 
         <div class="px-5 py-3 border-b border-stone-200 bg-stone-50 text-sm text-stone-600 space-y-1">
           <p><Icon name="mdi:information-outline" class="text-base text-stone-400 align-[-3px] me-1" />{{ $t('admin.spin.gifts.howItWorks') }}</p>
+          <p><Icon name="mdi:account-star-outline" class="text-base text-sky-500 align-[-3px] me-1" />{{ $t('admin.spin.gifts.newHowItWorks') }}</p>
           <p v-if="totalPercent !== 100 && gifts.length" class="text-amber-700 dark:text-amber-400">{{ $t('admin.spin.gifts.notHundred') }}</p>
         </div>
 
         <p v-if="!gifts.length" class="px-5 py-10 text-sm text-stone-500 text-center">{{ $t('admin.spin.noProducts') }}</p>
 
         <div v-else class="overflow-x-auto">
-          <table class="adm-table min-w-[860px]">
+          <table class="adm-table min-w-[1000px]">
             <thead>
               <tr>
                 <th class="w-8">#</th>
                 <th>{{ $t('admin.spin.gifts.product') }}</th>
                 <th class="w-36">{{ $t('admin.spin.gifts.percent') }}</th>
+                <th class="w-36">{{ $t('admin.spin.gifts.newPercent') }}</th>
                 <th class="w-40">{{ $t('admin.spin.gifts.quantity') }}</th>
                 <th class="w-20">{{ $t('admin.spin.gifts.given') }}</th>
                 <th class="w-36">{{ $t('admin.spin.gifts.status') }}</th>
@@ -96,6 +125,23 @@
                     <span class="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">%</span>
                   </div>
                   <p class="text-[11px] text-stone-500 mt-1 text-center">{{ $t('admin.spin.gifts.realChance', { percent: realChance(g) }) }}</p>
+                </td>
+                <td>
+                  <div class="relative">
+                    <input
+                      v-model="g.newWeightText"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      :placeholder="String(Number(g.weight) || 0)"
+                      class="adm-input !h-9 pe-8 text-center"
+                      :class="g.newWeightText !== '' ? '!border-sky-400' : ''"
+                      :aria-label="$t('admin.spin.gifts.newChanceOf', { name: g.name })"
+                    >
+                    <span class="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">%</span>
+                  </div>
+                  <p class="text-[11px] text-sky-700 dark:text-sky-400 mt-1 text-center">{{ $t('admin.spin.gifts.realChance', { percent: realChance(g, true) }) }}</p>
                 </td>
                 <td>
                   <input
@@ -214,14 +260,23 @@ const toRow = (p) => ({
   image: p.image ?? '',
   stock: p.stock ?? 0,
   weight: p.weight ?? 0,
+  newWeightText: p.newWeight === null || p.newWeight === undefined ? '' : String(p.newWeight),
   quantityText: p.quantity === null || p.quantity === undefined ? '' : String(p.quantity),
   given: p.given ?? 0,
 })
-const snapshot = (list) => JSON.stringify(list.map((g) => [g.productId, Number(g.weight) || 0, String(g.quantityText ?? '').trim()]))
+const snapshot = (list) => JSON.stringify([
+  String(newAccountDaysText.value ?? '').trim(),
+  ...list.map((g) => [g.productId, Number(g.weight) || 0, String(g.newWeightText ?? '').trim(), String(g.quantityText ?? '').trim()]),
+])
 const saved = ref('[]')
+
+// How many days an account counts as new (0 = every account).
+const newAccountDaysText = ref(String(storeSettings.value.spinNewAccountDays ?? 30))
+const newAccountDays = computed(() => Math.max(0, Math.floor(Number(newAccountDaysText.value)) || 0))
 
 function reset() {
   gifts.value = (data.value?.wheel?.products ?? []).map(toRow)
+  newAccountDaysText.value = String(storeSettings.value.spinNewAccountDays ?? 30)
   saved.value = snapshot(gifts.value)
 }
 watch(() => data.value?.wheel, reset, { immediate: true })
@@ -232,13 +287,26 @@ function quantityOf(g) {
   const text = String(g.quantityText ?? '').trim()
   return text === '' ? null : Math.max(0, Math.floor(Number(text)) || 0)
 }
-function isAvailable(g) {
+function newWeightOf(g) {
+  const text = String(g.newWeightText ?? '').trim()
+  return text === '' ? null : Math.min(100, Math.max(0, Number(text) || 0))
+}
+// The chance a gift gets: the normal one, or the new-account one (the normal one if left empty).
+function weightOf(g, forNew = false) {
+  const own = forNew ? newWeightOf(g) : null
+  return own === null ? Number(g.weight) || 0 : own
+}
+// forNew undefined: can come up for either kind of spin.
+function isAvailable(g, forNew) {
   const q = quantityOf(g)
-  return (Number(g.weight) || 0) > 0 && (q === null || q > 0)
+  const weight = forNew === undefined ? Math.max(weightOf(g), weightOf(g, true)) : weightOf(g, forNew)
+  return weight > 0 && (q === null || q > 0)
 }
 
 const totalPercent = computed(() => Math.round(gifts.value.reduce((sum, g) => sum + (Number(g.weight) || 0), 0) * 10) / 10)
-const availableCount = computed(() => gifts.value.filter(isAvailable).length)
+const hasNewChances = computed(() => gifts.value.some((g) => newWeightOf(g) !== null))
+const totalNewPercent = computed(() => Math.round(gifts.value.reduce((sum, g) => sum + weightOf(g, true), 0) * 10) / 10)
+const availableCount = computed(() => gifts.value.filter((g) => isAvailable(g)).length)
 const givenTotal = computed(() => gifts.value.reduce((sum, g) => sum + (g.given || 0), 0))
 const leftLabel = computed(() => {
   if (gifts.value.some((g) => isAvailable(g) && quantityOf(g) === null)) return t('admin.spin.gifts.unlimited')
@@ -250,10 +318,10 @@ function formatPercent(value) {
 }
 
 // The chance right now: the shares of the gifts that can still come up, out of their total.
-function realChance(g) {
-  if (!isAvailable(g)) return '0'
-  const total = gifts.value.filter(isAvailable).reduce((sum, x) => sum + (Number(x.weight) || 0), 0)
-  return total ? formatPercent(Math.round(((Number(g.weight) || 0) / total) * 1000) / 10) : '0'
+function realChance(g, forNew = false) {
+  if (!isAvailable(g, forNew)) return '0'
+  const total = gifts.value.filter((x) => isAvailable(x, forNew)).reduce((sum, x) => sum + weightOf(x, forNew), 0)
+  return total ? formatPercent(Math.round((weightOf(g, forNew) / total) * 1000) / 10) : '0'
 }
 
 function move(i, step) {
@@ -270,9 +338,11 @@ async function save() {
       method: 'PUT',
       body: {
         updatedAt: data.value?.wheel?.updatedAt ?? null,
-        segments: gifts.value.map((g) => ({ productId: g.productId, weight: Number(g.weight) || 0, quantity: quantityOf(g) })),
+        newAccountDays: newAccountDays.value,
+        segments: gifts.value.map((g) => ({ productId: g.productId, weight: Number(g.weight) || 0, newWeight: newWeightOf(g), quantity: quantityOf(g) })),
       },
     })
+    storeSettings.value = { ...storeSettings.value, spinNewAccountDays: newAccountDays.value }
     toast.show(t('admin.spin.gifts.saved'))
     if (res?.updatedAt) await refresh()
   } catch (err) {
@@ -315,7 +385,7 @@ function closeSearchSoon() {
 
 function addProduct(r) {
   if (gifts.value.length >= MAX_SEGMENTS) return
-  gifts.value.push(toRow({ productId: r.id, name: r.name, image: r.image, stock: r.stock, weight: 0, quantity: null, given: 0 }))
+  gifts.value.push(toRow({ productId: r.id, name: r.name, image: r.image, stock: r.stock, weight: 0, newWeight: null, quantity: null, given: 0 }))
   search.value = ''
   searchOpen.value = false
 }

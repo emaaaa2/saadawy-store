@@ -177,7 +177,11 @@
             <tbody>
               <tr v-for="c in filteredCodes" :key="c.id" class="hover:bg-stone-50">
                 <td>
-                  <button type="button" class="group inline-flex items-center gap-1.5 font-mono font-semibold" dir="ltr" :title="$t('admin.coupons.copyCode')" @click="copy(c.code)">
+                  <span v-if="isAccount(c)" class="adm-badge bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400" :title="$t('admin.spin.accountSpinHint')">
+                    <Icon name="mdi:account-circle-outline" class="text-sm" />
+                    {{ $t('admin.spin.accountSpin') }}
+                  </span>
+                  <button v-else type="button" class="group inline-flex items-center gap-1.5 font-mono font-semibold" dir="ltr" :title="$t('admin.coupons.copyCode')" @click="copy(c.code)">
                     {{ c.code }}
                     <Icon name="mdi:content-copy" class="text-xs text-stone-400 opacity-0 group-hover:opacity-100 transition" />
                   </button>
@@ -205,16 +209,16 @@
                 </td>
                 <td>
                   <div class="flex items-center justify-end gap-0.5">
-                    <a v-if="c.phone" :href="shareLink(c)" target="_blank" rel="noopener noreferrer" class="adm-icon-btn hover:!text-[#25D366]" :title="$t('admin.spin.sendWhatsApp')" :aria-label="$t('admin.spin.sendWhatsApp')">
+                    <a v-if="c.phone && !isAccount(c)" :href="shareLink(c)" target="_blank" rel="noopener noreferrer" class="adm-icon-btn hover:!text-[#25D366]" :title="$t('admin.spin.sendWhatsApp')" :aria-label="$t('admin.spin.sendWhatsApp')">
                       <Icon name="mdi:whatsapp" class="text-lg" />
                     </a>
-                    <button type="button" class="adm-icon-btn" :title="$t('admin.spin.copyLink')" :aria-label="$t('admin.spin.copyLink')" @click="copy(codeLink(c))">
+                    <button v-if="!isAccount(c)" type="button" class="adm-icon-btn" :title="$t('admin.spin.copyLink')" :aria-label="$t('admin.spin.copyLink')" @click="copy(codeLink(c))">
                       <Icon name="mdi:link-variant" class="text-lg" />
                     </button>
                     <button v-if="c.spun_at" type="button" class="adm-icon-btn" :title="$t('admin.spin.reset')" :aria-label="$t('admin.spin.reset')" @click="resetCode(c)">
                       <Icon name="mdi:refresh" class="text-lg" />
                     </button>
-                    <button type="button" class="adm-icon-btn" :title="$t('admin.common.edit')" :aria-label="$t('admin.common.edit')" @click="openEdit(c)">
+                    <button v-if="!isAccount(c)" type="button" class="adm-icon-btn" :title="$t('admin.common.edit')" :aria-label="$t('admin.common.edit')" @click="openEdit(c)">
                       <Icon name="mdi:pencil-outline" class="text-lg" />
                     </button>
                     <button type="button" class="adm-icon-btn hover:!text-red-600 hover:!bg-red-50" :title="$t('admin.common.delete')" :aria-label="$t('admin.common.delete')" @click="deleteCode(c)">
@@ -379,6 +383,8 @@ async function removeWinner(winner) {
 
 // ---- Codes ----
 const codes = computed(() => data.value?.codes ?? [])
+// A spin by a customer account on the website (server/utils/spinAccount.ts), kept as a code ACCT-….
+const isAccount = (c) => typeof c.code === 'string' && c.code.startsWith('ACCT-')
 const wonCount = computed(() => codes.value.filter((c) => c.spun_at).length)
 const codeFilter = ref('')
 const filteredCodes = computed(() => {

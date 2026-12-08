@@ -41,6 +41,21 @@ export default defineEventHandler(async (event) => {
     throw adminError(409, 'spinChanged', 'The wheel changed since this page was opened (a spin, or another admin). Refresh and try again.')
   }
 
-  await logActivity(event, access.email, 'spin.gifts', null, { changes: changedColumns({ segments: before.segments }, { segments }) })
+  // How long an account counts as new (store_settings, read by the website spin).
+  let daysChange: [number, number] | undefined
+  if (body.newAccountDays !== undefined) {
+    const settings = await getStoreSettings(event)
+    const after = sanitizeStoreSettings({ ...settings, spinNewAccountDays: body.newAccountDays })
+    if (after.spinNewAccountDays !== settings.spinNewAccountDays) {
+      const { error: settingsError } = await serverSupabaseServiceRole(event)
+        .from('store_settings')
+        .upsert({ id: 1, data: after, updated_at: new Date().toISOString() })
+      if (settingsError) throw createError({ statusCode: 500, statusMessage: settingsError.message })
+      daysChange = [settings.spinNewAccountDays, after.spinNewAccountDays]
+    }
+  }
+
+  const changes = changedColumns({ segments: before.segments }, { segments })
+  await logActivity(event, access.email, 'spin.gifts', null, { changes: daysChange ? { ...changes, spinNewAccountDays: daysChange } : changes })
   return { success: true, updatedAt }
 })

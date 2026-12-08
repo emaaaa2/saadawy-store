@@ -24,8 +24,71 @@
       </div>
 
       <div class="w-full max-w-md mx-auto">
+        <!-- Prize -->
+        <div v-if="prize" class="bg-page border border-gold/40 rounded-2xl p-6 md:p-8 text-center">
+          <p class="text-sm font-semibold text-gold mb-1">{{ alreadySpun ? (mode === 'account' ? $t('spin.account.alreadyWon') : $t('spin.alreadyWon')) : $t('spin.congrats') }}</p>
+          <p class="text-2xl font-bold text-ink mb-4">{{ customer }}</p>
+          <div v-if="prize.image" class="w-36 h-36 mx-auto rounded-2xl overflow-hidden bg-white ring-4 ring-champagne mb-4">
+            <img :src="prize.image" :alt="prizeName" class="w-full h-full object-cover" >
+          </div>
+          <p class="text-sm text-taupe">{{ $t('spin.youWon') }}</p>
+          <p class="text-lg font-bold text-ink mb-5">{{ prizeName }}</p>
+          <a
+            :href="claimLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] text-white py-3.5 rounded-full font-semibold hover:opacity-90 transition"
+          >
+            <Icon name="mdi:whatsapp" class="text-xl" />
+            {{ $t('spin.claim') }}
+          </a>
+          <p class="text-xs text-taupe mt-3">{{ claimHint }}</p>
+          <NuxtLink v-if="prize.slug" :to="`/product/${prize.slug}`" class="inline-block mt-4 text-sm text-ink underline hover:text-gold">
+            {{ $t('spin.viewProduct') }}
+          </NuxtLink>
+        </div>
+
+        <!-- Spin with an account -->
+        <template v-else-if="mode === 'account'">
+          <div v-if="mePending" class="flex justify-center py-10">
+            <Icon name="mdi:loading" class="text-3xl text-gold animate-spin" />
+          </div>
+
+          <div v-else-if="!me?.signedIn" class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 text-center">
+            <Icon name="mdi:account-star-outline" class="text-4xl text-gold mb-2" />
+            <p class="text-ink font-semibold">{{ $t('spin.account.title') }}</p>
+            <p class="text-sm text-taupe mb-4">{{ $t('spin.account.text') }}</p>
+            <p class="text-sm font-semibold text-olive bg-champagne/50 rounded-xl px-4 py-3 mb-5">
+              <Icon name="mdi:star-four-points" class="text-gold align-[-2px] me-1" />{{ $t('spin.account.newHint') }}
+            </p>
+            <NuxtLink to="/login?next=/spin" class="w-full inline-block bg-olive text-beige py-3.5 rounded-full font-semibold hover:bg-gold hover:text-olive transition">
+              {{ $t('spin.account.login') }}
+            </NuxtLink>
+            <button type="button" class="mt-4 text-sm text-taupe underline hover:text-ink" @click="setMode('code')">{{ $t('spin.account.haveCode') }}</button>
+          </div>
+
+          <div v-else class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 text-center">
+            <p class="text-sm text-taupe mb-1">{{ $t('spin.hello') }}</p>
+            <p class="text-2xl md:text-3xl font-bold text-ink mb-3">{{ customer }} <span aria-hidden="true">🎉</span></p>
+            <p v-if="me.isNew" class="inline-block text-sm font-semibold text-olive bg-champagne/60 rounded-full px-4 py-1.5 mb-3">{{ $t('spin.account.newBoost') }}</p>
+            <p class="text-sm text-taupe mb-6">{{ me.active ? $t('spin.readyText') : $t('spin.account.inactive') }}</p>
+            <p v-if="errorMessage" class="text-sm text-red-500 mb-3">{{ errorMessage }}</p>
+            <button
+              v-if="me.active"
+              type="button"
+              :disabled="isSpinning"
+              class="w-full bg-gold text-olive py-4 rounded-full text-lg font-bold hover:bg-olive hover:text-beige transition disabled:opacity-60 shadow-lg"
+              @click="spinAccount"
+            >
+              <Icon :name="isSpinning ? 'mdi:loading' : 'mdi:ferris-wheel'" class="text-xl align-[-4px] me-1" :class="{ 'animate-spin': isSpinning }" />
+              {{ isSpinning ? $t('spin.spinning') : $t('spin.spinNow') }}
+            </button>
+            <button v-if="!isSpinning" type="button" class="mt-4 text-sm text-taupe underline hover:text-ink" @click="setMode('code')">{{ $t('spin.account.haveCode') }}</button>
+          </div>
+        </template>
+
         <!-- 1. Code -->
-        <form v-if="!customer" class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 space-y-4" @submit.prevent="checkCode">
+        <form v-else-if="!customer" class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 space-y-4" @submit.prevent="checkCode">
           <div class="text-center">
             <Icon name="mdi:ticket-outline" class="text-4xl text-gold mb-2" />
             <p class="text-ink font-semibold">{{ $t('spin.enterCodeTitle') }}</p>
@@ -52,10 +115,11 @@
           >
             {{ isLoading ? $t('spin.checking') : $t('spin.checkCode') }}
           </button>
+          <button type="button" class="block mx-auto text-sm text-taupe underline hover:text-ink" @click="setMode('account')">{{ $t('spin.account.useAccount') }}</button>
         </form>
 
         <!-- 2. Greeting + spin -->
-        <div v-else-if="!prize" class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 text-center">
+        <div v-else class="bg-page border border-ink/10 rounded-2xl p-6 md:p-8 text-center">
           <p class="text-sm text-taupe mb-1">{{ $t('spin.hello') }}</p>
           <p class="text-2xl md:text-3xl font-bold text-ink mb-3">{{ customer }} <span aria-hidden="true">🎉</span></p>
           <p class="text-sm text-taupe mb-6">{{ $t('spin.readyText') }}</p>
@@ -72,29 +136,6 @@
           <button v-if="!isSpinning" type="button" class="mt-4 text-sm text-taupe underline hover:text-ink" @click="reset">{{ $t('spin.otherCode') }}</button>
         </div>
 
-        <!-- 3. Prize -->
-        <div v-else class="bg-page border border-gold/40 rounded-2xl p-6 md:p-8 text-center">
-          <p class="text-sm font-semibold text-gold mb-1">{{ alreadySpun ? $t('spin.alreadyWon') : $t('spin.congrats') }}</p>
-          <p class="text-2xl font-bold text-ink mb-4">{{ customer }}</p>
-          <div v-if="prize.image" class="w-36 h-36 mx-auto rounded-2xl overflow-hidden bg-white ring-4 ring-champagne mb-4">
-            <img :src="prize.image" :alt="prizeName" class="w-full h-full object-cover" >
-          </div>
-          <p class="text-sm text-taupe">{{ $t('spin.youWon') }}</p>
-          <p class="text-lg font-bold text-ink mb-5">{{ prizeName }}</p>
-          <a
-            :href="claimLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] text-white py-3.5 rounded-full font-semibold hover:opacity-90 transition"
-          >
-            <Icon name="mdi:whatsapp" class="text-xl" />
-            {{ $t('spin.claim') }}
-          </a>
-          <p class="text-xs text-taupe mt-3">{{ $t('spin.claimHint', { code: normalizedCode }) }}</p>
-          <NuxtLink v-if="prize.slug" :to="`/product/${prize.slug}`" class="inline-block mt-4 text-sm text-ink underline hover:text-gold">
-            {{ $t('spin.viewProduct') }}
-          </NuxtLink>
-        </div>
       </div>
     </div>
 
@@ -143,11 +184,20 @@ const showWin = ref(false)
 const isLoading = ref(false)
 const isSpinning = ref(false)
 const errorMessage = ref('')
+// 'account': spin once with a customer account; 'code': spin with a gift code from the shop.
+const mode = ref(code.value ? 'code' : 'account')
+
+const { data: me, pending: mePending, refresh: refreshMe } = await useFetch('/api/spin/me', { lazy: true, server: false })
 
 const normalizedCode = computed(() => code.value.trim().toUpperCase())
 const prizeName = computed(() => (isAr.value ? prize.value?.name : prize.value?.nameEn || prize.value?.name) || '')
+const claimHint = computed(() => (mode.value === 'account'
+  ? t('spin.account.claimHint', { email: me.value?.email || '' })
+  : t('spin.claimHint', { code: normalizedCode.value })))
 const claimLink = computed(() => {
-  const text = t('spin.claimMessage', { name: customer.value, prize: prizeName.value, code: normalizedCode.value })
+  const text = mode.value === 'account'
+    ? t('spin.account.claimMessage', { name: customer.value, prize: prizeName.value, email: me.value?.email || '' })
+    : t('spin.claimMessage', { name: customer.value, prize: prizeName.value, code: normalizedCode.value })
   return `https://wa.me/${toWhatsAppNumber(settings.value.whatsappSupport)}?text=${encodeURIComponent(text)}`
 })
 
@@ -183,6 +233,43 @@ async function spin() {
   } finally {
     isSpinning.value = false
   }
+}
+
+async function spinAccount() {
+  errorMessage.value = ''
+  isSpinning.value = true
+  try {
+    const res = await $fetch('/api/spin/account', { method: 'POST' })
+    if (res.prize.index >= 0) await wheelRef.value?.spinTo(res.prize.index)
+    alreadySpun.value = res.alreadySpun
+    prize.value = res.prize
+    showWin.value = true
+  } catch (err) {
+    errorMessage.value = apiErrorMessage(err, t)
+    // Signed out in another tab: show the sign-in card again.
+    if (err?.data?.data?.customerCode === 'spinLogin' || err?.statusCode === 401) await refreshMe()
+  } finally {
+    isSpinning.value = false
+  }
+}
+
+// The signed-in customer's name, and their prize if they already spun.
+function applyAccount() {
+  const m = me.value
+  if (mode.value !== 'account' || !m?.signedIn || prize.value) return
+  customer.value = m.name
+  if (m.spun && m.prize) {
+    alreadySpun.value = true
+    prize.value = m.prize
+    if (m.prize.index >= 0) nextTick(() => wheelRef.value?.showSlice(m.prize.index))
+  }
+}
+watch([me, wheelRef], applyAccount, { immediate: true })
+
+function setMode(value) {
+  reset()
+  mode.value = value
+  applyAccount()
 }
 
 function reset() {

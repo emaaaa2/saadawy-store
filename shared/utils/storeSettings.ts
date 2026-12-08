@@ -55,6 +55,9 @@ export interface StoreSettings {
   welcomePopupEnabled: boolean
   // The public page /gifts (the gift wheel's gifts), switched on from Dashboard → الهدايا.
   giftsPageEnabled: boolean
+  // Gift wheel on the website: an account this many days old or younger spins with the
+  // new-account chances (Dashboard → الهدايا). 0 = every account.
+  spinNewAccountDays: number
   welcomeCouponCode: string
   welcomeMessage: string
   welcomeMessageAr: string
@@ -85,6 +88,7 @@ export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
   whatsappChannelUrl: 'https://whatsapp.com/channel/0029VbD3FFY5kg7196r1ie0H',
   welcomePopupEnabled: true,
   giftsPageEnabled: false,
+  spinNewAccountDays: 30,
   welcomeCouponCode: 'WELCOME10',
   welcomeMessage: 'Enjoy 10% off your first order — just use the code below at checkout.',
   welcomeMessageAr: 'استمتع بخصم 10% على أول طلب — استخدم الكود ده عند الدفع.',
@@ -143,6 +147,9 @@ export function sanitizeStoreSettings(input: unknown): StoreSettings {
       if (typeof value === 'boolean') result.welcomePopupEnabled = value
     } else if (key === 'giftsPageEnabled') {
       if (typeof value === 'boolean') result.giftsPageEnabled = value
+    } else if (key === 'spinNewAccountDays') {
+      const days = Math.floor(Number(value))
+      if (Number.isFinite(days)) result.spinNewAccountDays = Math.min(Math.max(days, 0), 3650)
     } else if (typeof value === 'string') {
       (result[key] as string) = value.trim().slice(0, TEXT_LIMITS[key] ?? 200)
     }

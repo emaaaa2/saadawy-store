@@ -13,6 +13,8 @@ export interface SpinSegment {
   productId: string
   /** Chance of landing here, as a percentage (0–100, one decimal). 0 = shown but never wins. */
   weight: number
+  /** Chance for a new account spinning on the website; null = the same as weight. */
+  newWeight: number | null
   /** Gifts left; null = no limit. At 0 the product stays on the wheel but is never picked. */
   quantity: number | null
   /** How many the wheel has given out. */
@@ -31,6 +33,7 @@ export interface SpinWheelProduct {
   /** Its place in spin_wheel.segments (products that were deleted are left out of the list). */
   segmentIndex: number
   weight: number
+  newWeight: number | null
   quantity: number | null
   given: number
   name: string
@@ -55,11 +58,13 @@ export function sanitizeSegments(input: unknown): SpinSegment[] {
     const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
     if (!isUuid(v.productId)) continue
     const weight = Math.round(Number(v.weight) * 10) / 10
+    const newWeight = v.newWeight === null || v.newWeight === undefined || v.newWeight === '' ? null : Math.round(Number(v.newWeight) * 10) / 10
     const quantity = v.quantity === null || v.quantity === undefined || v.quantity === '' ? null : Math.floor(Number(v.quantity))
     const given = Math.floor(Number(v.given))
     result.push({
       productId: v.productId,
       weight: Number.isFinite(weight) ? Math.min(Math.max(weight, 0), SPIN_MAX_WEIGHT) : 1,
+      newWeight: newWeight === null || !Number.isFinite(newWeight) ? null : Math.min(Math.max(newWeight, 0), SPIN_MAX_WEIGHT),
       quantity: quantity === null || !Number.isFinite(quantity) ? null : Math.min(Math.max(quantity, 0), SPIN_MAX_QUANTITY),
       given: Number.isFinite(given) && given > 0 ? given : 0,
     })
@@ -119,6 +124,7 @@ export async function getWheelProducts(event: H3Event, segments: SpinSegment[]):
       productId: segment.productId,
       segmentIndex,
       weight: segment.weight,
+      newWeight: segment.newWeight,
       quantity: segment.quantity,
       given: segment.given,
       name: product.name ?? '',
@@ -130,22 +136,32 @@ export async function getWheelProducts(event: H3Event, segments: SpinSegment[]):
   })
 }
 
-/** Whether the wheel may still land on this gift: a chance above 0 and gifts left. */
-export function isGiftAvailable(p: { weight: number; quantity: number | null }) {
-  return p.weight > 0 && (p.quantity === null || p.quantity > 0)
+/** A gift's chance for a normal spin, or for a new account (its own chance if one was set). */
+export function giftWeight(p: { weight: number; newWeight?: number | null }, forNewAccount = false) {
+  return forNewAccount && p.newWeight !== null && p.newWeight !== undefined ? p.newWeight : p.weight
+}
+
+/**
+ * Whether the wheel may still land on this gift: a chance above 0 and gifts left.
+ * With no forNewAccount given, a chance above 0 for either kind of spin counts.
+ */
+export function isGiftAvailable(p: { weight: number; newWeight?: number | null; quantity: number | null }, forNewAccount?: boolean) {
+  const weight = forNewAccount === undefined ? Math.max(giftWeight(p, false), giftWeight(p, true)) : giftWeight(p, forNewAccount)
+  return weight > 0 && (p.quantity === null || p.quantity > 0)
 }
 
 /**
  * Where the wheel stops: the code's fixed prize if it has one, otherwise a draw by the chances
  * among the gifts that are still available. -1 when every gift has run out.
+ * A new account (website spin) uses the new-account chances.
  */
-export function pickSegment(products: SpinWheelProduct[], fixedProductId: string | null) {
+export function pickSegment(products: SpinWheelProduct[], fixedProductId: string | null, forNewAccount = false) {
   if (fixedProductId) {
     const matches = products.map((p, index) => (p.productId === fixedProductId ? index : -1)).filter((index) => index >= 0)
     if (matches.length) return matches[randomInt(matches.length)]!
   }
 
-  const pool = products.map((p, index) => ({ index, weight: p.weight, available: isGiftAvailable(p) })).filter((s) => s.available)
+  const pool = products.map((p, index) => ({ index, weight: giftWeight(p, forNewAccount), available: isGiftAvailable(p, forNewAccount) })).filter((s) => s.available)
   if (!pool.length) return -1
 
   const total = pool.reduce((sum, s) => sum + s.weight, 0)

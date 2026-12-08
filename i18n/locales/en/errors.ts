@@ -29,6 +29,7 @@ export default {
   spinClosed: 'The gift wheel is closed right now',
   spinAlreadyUsed: 'This gift code was already used',
   spinAllGone: 'All the gifts have run out',
+  spinLogin: 'Sign in first to spin the wheel',
   outOfStock: '{name} is out of stock',
   chooseVariant: 'Please choose a colour or shade for {name}',
   reviewName: 'Please enter your name',

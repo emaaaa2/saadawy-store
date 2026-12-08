@@ -29,6 +29,7 @@ export default {
   spinClosed: 'عجلة الهدايا مقفولة دلوقتي',
   spinAlreadyUsed: 'كود الهدية ده اتلف بيه قبل كده',
   spinAllGone: 'كل الهدايا خلصت',
+  spinLogin: 'سجّل دخول الأول عشان تلف العجلة',
   outOfStock: '{name} خلص من المخزون',
   chooseVariant: 'اختار اللون أو الدرجة لـ {name}',
   reviewName: 'اكتب اسمك',
