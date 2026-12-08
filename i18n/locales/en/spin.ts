@@ -26,4 +26,15 @@ export default {
   claimHint: 'Keep your code {code}; we will ask for it.',
   claimMessage: "Hi! I'm {name}, I won {prize} on the gift wheel with code {code} 🎁",
   viewProduct: 'View the product',
+  gifts: {
+    title: 'Wheel gifts',
+    eyebrow: 'Gift wheel',
+    intro: 'Spin the gift wheel in our shop and win one of these gifts.',
+    fab: 'See the gifts',
+    noneTitle: 'No gifts to show right now',
+    count: '{available} of {total} gifts still up for grabs',
+    available: 'Available',
+    left: '{count} left',
+    soldOut: 'All gone',
+  },
 }

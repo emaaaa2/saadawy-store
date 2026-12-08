@@ -26,4 +26,15 @@ export default {
   claimHint: 'احتفظ بالكود {code}، هنطلبه منك.',
   claimMessage: 'أهلاً! أنا {name}، كسبت {prize} من عجلة الهدايا بالكود {code} 🎁',
   viewProduct: 'شوف المنتج',
+  gifts: {
+    title: 'هدايا العجلة',
+    eyebrow: 'عجلة الهدايا',
+    intro: 'لف عجلة الهدايا في المحل واكسب هدية من دول.',
+    fab: 'شوف الهدايا',
+    noneTitle: 'مفيش هدايا دلوقتي',
+    count: '{available} هدية من {total} لسه متاحة',
+    available: 'متاحة',
+    left: 'فاضل {count}',
+    soldOut: 'خلصت',
+  },
 }

@@ -10,7 +10,7 @@
     <AppFooter />
     <!-- Keep checkout free of distractions and of buttons covering the form. -->
     <WhatsAppButton v-if="!isCheckout" />
-    <SpinButton v-if="!isCheckout && route.path !== '/spin'" />
+    <SpinButton v-if="!isCheckout" />
     <ProductQuickView />
     <CartSidebar />
     <AppToast />

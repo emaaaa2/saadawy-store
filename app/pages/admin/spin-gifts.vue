@@ -16,6 +16,23 @@
     </section>
 
     <form v-else-if="data" id="gifts-form" @submit.prevent="save">
+      <!-- The public page /gifts -->
+      <section class="adm-card mb-6 px-5 py-4 flex flex-wrap items-center gap-4">
+        <Icon name="mdi:web" class="text-2xl text-gold" />
+        <div class="min-w-0 flex-1">
+          <p class="font-medium text-stone-800">{{ $t('admin.spin.gifts.publicTitle') }}</p>
+          <p class="text-sm text-stone-500">{{ $t('admin.spin.gifts.publicHint') }}</p>
+        </div>
+        <NuxtLink v-if="pageEnabled" to="/gifts" target="_blank" class="adm-btn adm-btn-ghost adm-btn-sm">
+          <Icon name="mdi:open-in-new" class="text-sm" />
+          {{ $t('admin.spin.gifts.openPublic') }}
+        </NuxtLink>
+        <label class="flex items-center gap-2 text-sm font-medium text-stone-700">
+          {{ pageEnabled ? $t('admin.spin.onStore') : $t('admin.spin.offStore') }}
+          <AdminToggle :model-value="pageEnabled" :disabled="savingPage" :aria-label="$t('admin.spin.gifts.publicTitle')" @update:model-value="setPageEnabled" />
+        </label>
+      </section>
+
       <!-- Totals -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <AdminStatCard :label="$t('admin.spin.gifts.statGifts')" :value="String(gifts.length)" icon="mdi:gift-outline" />
@@ -167,6 +184,24 @@ useSeoMeta({ title: () => t('admin.spin.gifts.metaTitle'), robots: 'noindex' })
 
 const MAX_SEGMENTS = 16
 const toast = useToastStore()
+
+// ---- The public page /gifts (on/off) ----
+const storeSettings = useStoreSettings()
+const pageEnabled = ref(!!storeSettings.value.giftsPageEnabled)
+const savingPage = ref(false)
+async function setPageEnabled(value) {
+  savingPage.value = true
+  try {
+    const res = await $fetch('/api/admin/spin/gifts-page', { method: 'PATCH', body: { enabled: value } })
+    pageEnabled.value = res.enabled
+    storeSettings.value = { ...storeSettings.value, giftsPageEnabled: res.enabled }
+    toast.show(t(res.enabled ? 'admin.spin.gifts.publicOn' : 'admin.spin.gifts.publicOff'))
+  } catch (err) {
+    toast.error(adminErrorMessage(err))
+  } finally {
+    savingPage.value = false
+  }
+}
 const { data, error, refresh } = await useFetch('/api/admin/spin')
 
 // One row per slice of the wheel. quantityText is the count box: empty = no limit.
