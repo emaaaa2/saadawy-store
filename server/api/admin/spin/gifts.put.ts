@@ -44,12 +44,13 @@ export default defineEventHandler(async (event) => {
   // How long an account counts as new (store_settings, read by the website spin).
   let daysChange: [number, number] | undefined
   if (body.newAccountDays !== undefined) {
-    const settings = await getStoreSettings(event)
+    const settings = await getStoreSettings(event, { fresh: true })
     const after = sanitizeStoreSettings({ ...settings, spinNewAccountDays: body.newAccountDays })
     if (after.spinNewAccountDays !== settings.spinNewAccountDays) {
       const { error: settingsError } = await serverSupabaseServiceRole(event)
         .from('store_settings')
         .upsert({ id: 1, data: after, updated_at: new Date().toISOString() })
+      forgetStoreSettings()
       if (settingsError) throw createError({ statusCode: 500, statusMessage: settingsError.message })
       daysChange = [settings.spinNewAccountDays, after.spinNewAccountDays]
     }

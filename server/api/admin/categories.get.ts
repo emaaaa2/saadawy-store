@@ -1,6 +1,6 @@
 export default defineEventHandler(async (event) => {
   await requireAdmin(event, 'products')
-  const settings = await getStoreSettings(event)
+  const settings = await getStoreSettings(event, { fresh: true })
   return {
     categories: settings.categories,
     subcategories: allSubcategories(settings),

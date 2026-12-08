@@ -6,11 +6,12 @@ export default defineEventHandler(async (event) => {
   const access = await requireAdmin(event, 'spin')
   const enabled = (await readBody(event))?.enabled === true
 
-  const before = await getStoreSettings(event)
+  const before = await getStoreSettings(event, { fresh: true })
   const after = { ...before, giftsPageEnabled: enabled }
   const { error } = await serverSupabaseServiceRole(event)
     .from('store_settings')
     .upsert({ id: 1, data: after, updated_at: new Date().toISOString() })
+  forgetStoreSettings()
 
   if (error) {
     const missingTable = error.code === '42P01' || error.message.includes('store_settings')

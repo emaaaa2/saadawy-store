@@ -1,6 +1,8 @@
 import { serverSupabaseServiceRole } from '#supabase/server'
 
-export default defineEventHandler(async (event) => {
+// Kept for 2 minutes (refreshed in the background): the home page and product pages ask for the
+// same reviews on every visit. A newly approved review shows up within 2 minutes.
+export default defineCachedEventHandler(async (event) => {
   const client = serverSupabaseServiceRole(event)
   const query = getQuery(event)
   const limit = Math.min(Number(query.limit) || 12, 50)
@@ -49,4 +51,17 @@ export default defineEventHandler(async (event) => {
     return true
   })
   return { reviews: distinct.slice(0, limit) }
+}, {
+  name: 'reviews',
+  maxAge: 120,
+  swr: true,
+  // Only real product ids are kept, so made-up ones can't fill the server's memory.
+  shouldBypassCache: (event) => {
+    const id = getQuery(event).productId
+    return id !== undefined && !isUuid(id)
+  },
+  getKey: (event) => {
+    const q = getQuery(event)
+    return JSON.stringify([q.limit, q.withPhoto, q.productId].map((v) => (v === undefined ? '' : String(v))))
+  },
 })

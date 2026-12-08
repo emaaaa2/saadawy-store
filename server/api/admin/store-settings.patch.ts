@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     throw adminError(400, 'welcomeCodeMissing', 'Add a coupon code for the welcome popup, or turn it off')
   }
 
-  const before = await getStoreSettings(event)
+  const before = await getStoreSettings(event, { fresh: true })
   // Categories are edited on their own page (api/admin/categories); this page may hold an old copy.
   settings.categories = before.categories
   settings.subcategories = before.subcategories
@@ -37,6 +37,7 @@ export default defineEventHandler(async (event) => {
   const { error } = await serverSupabaseServiceRole(event)
     .from('store_settings')
     .upsert({ id: 1, data: settings, updated_at: updatedAt })
+  forgetStoreSettings()
 
   if (error) {
     const missingTable = error.code === '42P01' || error.message.includes('store_settings')

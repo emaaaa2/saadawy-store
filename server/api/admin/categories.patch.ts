@@ -8,7 +8,7 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 export default defineEventHandler(async (event) => {
   const access = await requireAdmin(event, 'products')
   const body = (await readBody(event)) ?? {}
-  const before = await getStoreSettings(event)
+  const before = await getStoreSettings(event, { fresh: true })
 
   const categories = body.categories && typeof body.categories === 'object' ? sanitizeCategories(body.categories) : before.categories
   const subcategories = body.subcategories && typeof body.subcategories === 'object'
@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
   const client = serverSupabaseServiceRole(event)
   const updatedAt = new Date().toISOString()
   const { error } = await client.from('store_settings').upsert({ id: 1, data: after, updated_at: updatedAt })
+  forgetStoreSettings()
 
   if (error) {
     const missingTable = error.code === '42P01' || error.message.includes('store_settings')

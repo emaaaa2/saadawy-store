@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const customer = await serverSupabaseUser(event).catch(() => null)
   const body = await readBody(event)
 
-  const settings = await getStoreSettings(event)
+  const settings = await getStoreSettings(event, { fresh: true })
   if (!enabledPaymentMethods(settings).some((method) => method.value === body.paymentMethod)) {
     throw customerError(400, 'paymentMethod', 'Please choose an available payment method')
   }

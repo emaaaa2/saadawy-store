@@ -1,6 +1,8 @@
 import { serverSupabaseServiceRole } from '#supabase/server'
 
-export default defineEventHandler(async (event) => {
+// Adds up every order to rank products, so the result is kept for 5 minutes (refreshed in the
+// background) instead of reading all orders for each visitor to the home page.
+export default defineCachedEventHandler(async (event) => {
   const client = serverSupabaseServiceRole(event)
   const query = getQuery(event)
   const page = Number(query.page) || 1
@@ -99,4 +101,14 @@ export default defineEventHandler(async (event) => {
     page,
     totalPages: Math.ceil(total / limit)
   }
+}, {
+  name: 'best-sellers',
+  maxAge: 300,
+  swr: true,
+  // Searches are endless; only the usual pages are kept.
+  shouldBypassCache: (event) => !!getQuery(event).search,
+  getKey: (event) => {
+    const q = getQuery(event)
+    return JSON.stringify([q.page, q.limit, q.category, q.search, q.sort].map((v) => (v === undefined ? '' : String(v))))
+  },
 })
