@@ -1,19 +1,23 @@
 import type { H3Event } from 'h3'
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
 
-// A ready copy of the home page for visitors who aren't signed in, kept for a minute, so the
-// server doesn't build the whole page for every visitor. A load test on 2026-12-08 showed the
-// home page slowing down at ~350 visitors a minute; building it is the expensive part.
+// A ready copy of the busiest pages (home, categories, new arrivals, best sellers) for visitors
+// who aren't signed in, kept for a minute, so the server doesn't build them for every visitor.
+// A load test on 2026-12-08 showed the home page slowing down at ~350 visitors a minute.
 //
 // What makes the page differ between visitors is part of the key: language, light/dark, and
 // whether the logo intro still has to play. Signed-in visitors always get a freshly built page.
 // Each server copy (one per CPU core) keeps its own copies in memory.
-//   server/middleware/home-cache.ts  serves a saved copy
-//   server/plugins/home-cache.ts     saves the page after it is built
-// The copy is also kept compressed (about 490 KB → 40 KB), since the server itself sends pages
-// uncompressed; the load test was capped by the page's size, not by building it.
+//   server/middleware/page-cache.ts  serves a saved copy
+//   server/plugins/page-cache.ts     saves the page after it is built
+// The copy is also kept compressed (the home page: about 490 KB → 40 KB), so it is compressed
+// once a minute instead of for every visitor.
 
-export const HOME_CACHE_MS = 60_000
+export const PAGE_CACHE_MS = 60_000
+// Copies kept per server copy; the oldest-used go first (each is ~50–500 KB plus compressed ones).
+const MAX_ENTRIES = 150
+// The pages that are saved. Anything else (product pages, account, checkout…) is always built.
+const CACHED_PATHS = [/^\/$/, /^\/new-arrivals$/, /^\/best-sellers$/, /^\/category\/[a-z0-9-]{1,60}$/]
 const LANGS = ['en', 'ar'] as const
 type Lang = (typeof LANGS)[number]
 
@@ -31,7 +35,7 @@ interface Entry {
   refreshing: boolean
 }
 
-export type HomeCopy = Pick<Entry, 'html' | 'br' | 'gzip'>
+export type PageCopy = Pick<Entry, 'html' | 'br' | 'gzip'>
 
 const entries = new Map<string, Entry>()
 
@@ -57,11 +61,11 @@ function pickLang(event: H3Event): { lang: Lang; fromCookie: boolean } {
 }
 
 /** The cache key for this request, or null when it must be built fresh. */
-export function homeCacheKey(event: H3Event): { key: string; variant: Variant; langFromCookie: boolean } | null {
+export function pageCacheKey(event: H3Event): { key: string; variant: Variant; langFromCookie: boolean } | null {
   // Local dev: always build, so edits show up right away.
   if (import.meta.dev || event.method !== 'GET') return null
   const url = getRequestURL(event)
-  if (url.pathname !== '/') return null
+  if (!CACHED_PATHS.some((path) => path.test(url.pathname))) return null
   if ([...url.searchParams.keys()].some((key) => !IGNORED_QUERY.test(key))) return null
 
   const cookies = parseCookies(event)
@@ -70,14 +74,17 @@ export function homeCacheKey(event: H3Event): { key: string; variant: Variant; l
 
   const { lang, fromCookie } = pickLang(event)
   const variant: Variant = { lang, dark: cookies['saadawy-theme'] === 'dark', intro: !cookies['saadawy-intro-seen'] }
-  return { key: `${variant.lang}|${variant.dark ? 'dark' : 'light'}|${variant.intro ? 'intro' : 'nointro'}`, variant, langFromCookie: fromCookie }
+  return { key: `${url.pathname}|${variant.lang}|${variant.dark ? 'dark' : 'light'}|${variant.intro ? 'intro' : 'nointro'}`, variant, langFromCookie: fromCookie }
 }
 
 /** A saved copy, and whether it is old enough that this request should build a new one. */
-export function readHomeCache(key: string): { copy: HomeCopy; refresh: boolean } | null {
+export function readPageCache(key: string): { copy: PageCopy; refresh: boolean } | null {
   const entry = entries.get(key)
   if (!entry) return null
-  const stale = Date.now() - entry.at > HOME_CACHE_MS
+  // Most recently used last, so the oldest-used is first when the list is full.
+  entries.delete(key)
+  entries.set(key, entry)
+  const stale = Date.now() - entry.at > PAGE_CACHE_MS
   if (!stale) return { copy: entry, refresh: false }
   // Old: one request builds a new copy, everyone else still gets this one meanwhile.
   if (entry.refreshing) return { copy: entry, refresh: false }
@@ -87,7 +94,7 @@ export function readHomeCache(key: string): { copy: HomeCopy; refresh: boolean }
 }
 
 /** Saves the built page, after checking it really is the page for this key. */
-export function writeHomeCache(key: string, variant: Variant, html: string) {
+export function writePageCache(key: string, variant: Variant, html: string) {
   const htmlTag = html.match(/<html[^>]*>/)?.[0] ?? ''
   const okLang = htmlTag.includes(`lang="${variant.lang}"`)
   const okTheme = /class="[^"]*\bdark\b/.test(htmlTag) === variant.dark
@@ -97,6 +104,8 @@ export function writeHomeCache(key: string, variant: Variant, html: string) {
     entries.delete(key)
     return false
   }
+  entries.delete(key)
+  while (entries.size >= MAX_ENTRIES) entries.delete(entries.keys().next().value!)
   entries.set(key, {
     html,
     br: brotliCompressSync(html, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 9 } }),

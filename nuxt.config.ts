@@ -66,6 +66,9 @@ export default defineNuxtConfig({
     // couldn't build the home page for more than ~4–5 visitors a second. Each copy keeps its own
     // short in-memory caches (store settings, best sellers, reviews).
     preset: 'node-cluster',
+    // Script, style and other files are saved compressed at build time (.br / .gz next to each)
+    // and sent compressed; the main script went from 590 KB to a fraction of that.
+    compressPublicAssets: { gzip: true, brotli: true },
     // Nitro rewrites `typeof window` to "undefined" in server code, even inside strings — which
     // breaks papaparse (its worker source is a string containing it). On the server it's
     // "undefined" at runtime anyway, so leaving it as is only skips a small optimization.

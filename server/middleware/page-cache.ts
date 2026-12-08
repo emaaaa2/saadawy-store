@@ -1,12 +1,12 @@
-// Serves the saved copy of the home page when there is one (see server/utils/homePageCache.ts).
+// Serves the saved copy of a page when there is one (see server/utils/pageCache.ts).
 export default defineEventHandler((event) => {
-  const match = homeCacheKey(event)
+  const match = pageCacheKey(event)
   if (!match) return
 
-  const saved = readHomeCache(match.key)
-  // No copy, or this request builds the new one: mark it so server/plugins/home-cache.ts saves it.
+  const saved = readPageCache(match.key)
+  // No copy, or this request builds the new one: mark it so server/plugins/page-cache.ts saves it.
   if (!saved || saved.refresh) {
-    event.context.homeCache = match
+    event.context.pageCache = match
     setHeader(event, 'x-page-cache', saved ? 'REFRESH' : 'MISS')
     return
   }
