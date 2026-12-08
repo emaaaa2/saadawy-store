@@ -62,6 +62,10 @@ export default defineNuxtConfig({
     '/confirm': { ssr: false }
   },
   nitro: {
+    // One server copy per CPU core (the VPS has 2). A load test on 2026-12-08 showed one copy
+    // couldn't build the home page for more than ~4–5 visitors a second. Each copy keeps its own
+    // short in-memory caches (store settings, best sellers, reviews).
+    preset: 'node-cluster',
     // Nitro rewrites `typeof window` to "undefined" in server code, even inside strings — which
     // breaks papaparse (its worker source is a string containing it). On the server it's
     // "undefined" at runtime anyway, so leaving it as is only skips a small optimization.
