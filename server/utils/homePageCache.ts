@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
 
 // A ready copy of the home page for visitors who aren't signed in, kept for a minute, so the
 // server doesn't build the whole page for every visitor. A load test on 2026-12-08 showed the
@@ -9,6 +10,8 @@ import type { H3Event } from 'h3'
 // Each server copy (one per CPU core) keeps its own copies in memory.
 //   server/middleware/home-cache.ts  serves a saved copy
 //   server/plugins/home-cache.ts     saves the page after it is built
+// The copy is also kept compressed (about 490 KB → 40 KB), since the server itself sends pages
+// uncompressed; the load test was capped by the page's size, not by building it.
 
 export const HOME_CACHE_MS = 60_000
 const LANGS = ['en', 'ar'] as const
@@ -22,9 +25,13 @@ interface Variant {
 
 interface Entry {
   html: string
+  br: Buffer
+  gzip: Buffer
   at: number
   refreshing: boolean
 }
+
+export type HomeCopy = Pick<Entry, 'html' | 'br' | 'gzip'>
 
 const entries = new Map<string, Entry>()
 
@@ -67,16 +74,16 @@ export function homeCacheKey(event: H3Event): { key: string; variant: Variant; l
 }
 
 /** A saved copy, and whether it is old enough that this request should build a new one. */
-export function readHomeCache(key: string): { html: string; refresh: boolean } | null {
+export function readHomeCache(key: string): { copy: HomeCopy; refresh: boolean } | null {
   const entry = entries.get(key)
   if (!entry) return null
   const stale = Date.now() - entry.at > HOME_CACHE_MS
-  if (!stale) return { html: entry.html, refresh: false }
+  if (!stale) return { copy: entry, refresh: false }
   // Old: one request builds a new copy, everyone else still gets this one meanwhile.
-  if (entry.refreshing) return { html: entry.html, refresh: false }
+  if (entry.refreshing) return { copy: entry, refresh: false }
   entry.refreshing = true
   setTimeout(() => { entry.refreshing = false }, 30_000) // in case that build fails
-  return { html: entry.html, refresh: true }
+  return { copy: entry, refresh: true }
 }
 
 /** Saves the built page, after checking it really is the page for this key. */
@@ -90,6 +97,12 @@ export function writeHomeCache(key: string, variant: Variant, html: string) {
     entries.delete(key)
     return false
   }
-  entries.set(key, { html, at: Date.now(), refreshing: false })
+  entries.set(key, {
+    html,
+    br: brotliCompressSync(html, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 9 } }),
+    gzip: gzipSync(html, { level: 9 }),
+    at: Date.now(),
+    refreshing: false,
+  })
   return true
 }

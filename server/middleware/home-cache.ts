@@ -17,6 +17,18 @@ export default defineEventHandler((event) => {
   }
   setHeader(event, 'content-type', 'text/html;charset=utf-8')
   setHeader(event, 'cache-control', 'no-cache')
+  setHeader(event, 'vary', 'accept-encoding')
   setHeader(event, 'x-page-cache', 'HIT')
-  return saved.html
+
+  // Compressed when the browser accepts it (every current browser does).
+  const accepts = getHeader(event, 'accept-encoding') || ''
+  if (/\bbr\b/.test(accepts)) {
+    setHeader(event, 'content-encoding', 'br')
+    return saved.copy.br
+  }
+  if (/\bgzip\b/.test(accepts)) {
+    setHeader(event, 'content-encoding', 'gzip')
+    return saved.copy.gzip
+  }
+  return saved.copy.html
 })
