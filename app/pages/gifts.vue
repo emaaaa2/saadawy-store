@@ -3,7 +3,16 @@
     <div class="text-center mb-phi-3">
       <span class="inline-block text-sm font-semibold text-gold uppercase tracking-wide mb-3">{{ $t('spin.gifts.eyebrow') }}</span>
       <h1 class="text-phi-h2 md:text-phi-h1 font-bold text-ink">{{ title }}</h1>
-      <p class="text-taupe mt-3 max-w-xl mx-auto">{{ $t('spin.gifts.intro') }}</p>
+      <p class="text-taupe mt-3 max-w-xl mx-auto">{{ wheelOn ? $t('spin.gifts.introOnline') : $t('spin.gifts.intro') }}</p>
+      <!-- While the wheel is on for the website. -->
+      <NuxtLink
+        v-if="wheelOn"
+        to="/spin"
+        class="mt-5 inline-flex items-center justify-center gap-2 bg-gold text-olive text-lg font-bold px-8 py-3.5 rounded-full shadow-lg hover:bg-olive hover:text-beige transition"
+      >
+        <Icon name="mdi:ferris-wheel" class="text-xl" />
+        {{ $t('spin.gifts.spinCta') }}
+      </NuxtLink>
     </div>
 
     <div v-if="pending" class="flex justify-center py-20">
@@ -68,6 +77,8 @@ import { NuxtLink } from '#components'
 
 const { t, isAr } = useLang()
 const { data, pending } = await useFetch('/api/gifts')
+// Whether the wheel is on for the website (filled in by the floating gift button, SpinButton.vue).
+const wheelOn = useState('spin-enabled', () => false)
 
 const title = computed(() => {
   const d = data.value

@@ -43,6 +43,8 @@ export default {
     title: 'Wheel gifts',
     eyebrow: 'Gift wheel',
     intro: 'Spin the gift wheel in our shop and win one of these gifts.',
+    introOnline: 'Spin the wheel here on the website or in our shop, and win one of these gifts.',
+    spinCta: 'Spin the wheel now',
     fab: 'See the gifts',
     noneTitle: 'No gifts to show right now',
     count: '{available} of {total} gifts still up for grabs',

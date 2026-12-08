@@ -56,6 +56,7 @@ export default {
     title: 'Gifts waiting on the wheel 🎁',
     text: '{count} gifts up for grabs right now. See what you could win!',
     cta: 'See the gifts',
+    spinCta: 'Spin the wheel',
   },
   categories: {
     eyebrow: 'Explore Our Collections',
