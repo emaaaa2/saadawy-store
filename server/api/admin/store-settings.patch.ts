@@ -33,6 +33,9 @@ export default defineEventHandler(async (event) => {
   // Switched on and off from Dashboard → الهدايا (api/admin/spin/gifts-page.patch.ts).
   settings.giftsPageEnabled = before.giftsPageEnabled
   settings.spinNewAccountDays = before.spinNewAccountDays
+  settings.winnersPublic = before.winnersPublic
+  settings.spinPickup = before.spinPickup
+  settings.spinPickupAr = before.spinPickupAr
   const updatedAt = new Date().toISOString()
   const { error } = await serverSupabaseServiceRole(event)
     .from('store_settings')

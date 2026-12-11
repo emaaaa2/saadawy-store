@@ -147,7 +147,8 @@ async function saveWinners(list) {
   winners.value = list
   savingWinners.value = true
   try {
-    const res = await $fetch('/api/admin/spin/winners', { method: 'PUT', body: { winners: list } })
+    // known: so a website win that came in since this page loaded isn't dropped.
+    const res = await $fetch('/api/admin/spin/winners', { method: 'PUT', body: { winners: list, known: (previous ?? []).map((w) => w.id) } })
     winners.value = res.winners
     return true
   } catch (err) {
@@ -160,7 +161,7 @@ async function saveWinners(list) {
 }
 
 async function addWinner() {
-  const entry = { id: '', name: winnerName.value.trim(), prize: prize.value?.name ?? '', received: winnerReceived.value }
+  const entry = { id: '', name: winnerName.value.trim(), prize: prize.value?.name ?? '', prizeEn: prize.value?.nameEn ?? '', received: winnerReceived.value }
   if (await saveWinners([entry, ...(winners.value ?? [])])) prize.value = null
 }
 

@@ -33,16 +33,8 @@
           </div>
           <p class="text-sm text-taupe">{{ $t('spin.youWon') }}</p>
           <p class="text-lg font-bold text-ink mb-5">{{ prizeName }}</p>
-          <a
-            :href="claimLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] text-white py-3.5 rounded-full font-semibold hover:opacity-90 transition"
-          >
-            <Icon name="mdi:whatsapp" class="text-xl" />
-            {{ $t('spin.claim') }}
-          </a>
-          <p class="text-xs text-taupe mt-3">{{ claimHint }}</p>
+          <SpinPickupNote :ticket="win.ticket" :won-at="win.wonAt" :received="win.received" />
+          <p v-if="!win.ticket" class="text-xs text-taupe mt-3">{{ claimHint }}</p>
           <NuxtLink v-if="prize.slug" :to="`/product/${prize.slug}`" class="inline-block mt-4 text-sm text-ink underline hover:text-gold">
             {{ $t('spin.viewProduct') }}
           </NuxtLink>
@@ -139,24 +131,23 @@
       </div>
     </div>
 
+    <SpinWinnersList />
+
     <!-- Win popup -->
     <Teleport to="body">
       <Transition name="fade">
         <div v-if="showWin" class="fixed inset-0 z-[150] flex items-center justify-center p-4" @click.self="showWin = false">
           <div class="absolute inset-0 bg-black/55" @click="showWin = false"/>
-          <div class="spin-pop relative bg-surface rounded-3xl max-w-sm w-full shadow-2xl text-center p-8 overflow-hidden">
+          <div class="spin-pop relative bg-surface rounded-3xl max-w-sm w-full shadow-2xl text-center p-6 sm:p-8 overflow-hidden max-h-[92vh] overflow-y-auto">
             <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-champagne/60 to-transparent pointer-events-none"/>
             <p class="relative text-4xl mb-2" aria-hidden="true">🎁</p>
             <p class="relative text-xl font-bold text-ink">{{ $t('spin.popupTitle', { name: customer }) }}</p>
-            <div v-if="prize?.image" class="relative w-40 h-40 mx-auto my-5 rounded-2xl overflow-hidden bg-white ring-4 ring-gold/50">
+            <div v-if="prize?.image" class="relative w-32 h-32 mx-auto my-4 rounded-2xl overflow-hidden bg-white ring-4 ring-gold/50">
               <img :src="prize.image" :alt="prizeName" class="w-full h-full object-cover" >
             </div>
             <p class="relative text-sm text-taupe">{{ $t('spin.youWon') }}</p>
-            <p class="relative text-lg font-bold text-ink mb-6">{{ prizeName }}</p>
-            <a :href="claimLink" target="_blank" rel="noopener noreferrer" class="relative w-full inline-flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-full font-semibold hover:opacity-90 transition">
-              <Icon name="mdi:whatsapp" class="text-xl" />
-              {{ $t('spin.claim') }}
-            </a>
+            <p class="relative text-lg font-bold text-ink mb-5">{{ prizeName }}</p>
+            <SpinPickupNote class="relative" :ticket="win.ticket" :won-at="win.wonAt" :received="win.received" />
             <button type="button" class="relative mt-4 text-sm text-taupe underline hover:text-ink" @click="showWin = false">{{ $t('common.close') }}</button>
           </div>
         </div>
@@ -168,7 +159,6 @@
 <script setup>
 const { t, isAr } = useLang()
 const route = useRoute()
-const settings = useStoreSettings()
 
 const { data: wheel, pending } = await useFetch('/api/spin', { lazy: true, server: false })
 
@@ -194,12 +184,11 @@ const prizeName = computed(() => (isAr.value ? prize.value?.name : prize.value?.
 const claimHint = computed(() => (mode.value === 'account'
   ? t('spin.account.claimHint', { email: me.value?.email || '' })
   : t('spin.claimHint', { code: normalizedCode.value })))
-const claimLink = computed(() => {
-  const text = mode.value === 'account'
-    ? t('spin.account.claimMessage', { name: customer.value, prize: prizeName.value, email: me.value?.email || '' })
-    : t('spin.claimMessage', { name: customer.value, prize: prizeName.value, code: normalizedCode.value })
-  return `https://wa.me/${toWhatsAppNumber(settings.value.whatsappSupport)}?text=${encodeURIComponent(text)}`
-})
+// The pickup number and date of a website win (empty for wins from before numbers were given).
+const win = ref({ ticket: '', wonAt: '', received: false })
+function setWin(res) {
+  win.value = { ticket: res?.ticket || '', wonAt: res?.wonAt || '', received: !!res?.received }
+}
 
 async function checkCode() {
   errorMessage.value = ''
@@ -210,6 +199,7 @@ async function checkCode() {
     if (res.spun && res.prize) {
       alreadySpun.value = true
       prize.value = res.prize
+      setWin(res)
       if (res.prize.index >= 0) await nextTick(() => wheelRef.value?.showSlice(res.prize.index))
     }
   } catch (err) {
@@ -226,6 +216,7 @@ async function spin() {
     const res = await $fetch('/api/spin/play', { method: 'POST', body: { code: normalizedCode.value } })
     if (res.prize.index >= 0) await wheelRef.value?.spinTo(res.prize.index)
     alreadySpun.value = res.alreadySpun
+    setWin(res)
     prize.value = res.prize
     showWin.value = true
   } catch (err) {
@@ -242,6 +233,7 @@ async function spinAccount() {
     const res = await $fetch('/api/spin/account', { method: 'POST' })
     if (res.prize.index >= 0) await wheelRef.value?.spinTo(res.prize.index)
     alreadySpun.value = res.alreadySpun
+    setWin(res)
     prize.value = res.prize
     showWin.value = true
   } catch (err) {
@@ -260,6 +252,7 @@ function applyAccount() {
   customer.value = m.name
   if (m.spun && m.prize) {
     alreadySpun.value = true
+    setWin(m)
     prize.value = m.prize
     if (m.prize.index >= 0) nextTick(() => wheelRef.value?.showSlice(m.prize.index))
   }
@@ -276,6 +269,7 @@ function reset() {
   customer.value = ''
   prize.value = null
   alreadySpun.value = false
+  setWin(null)
   code.value = ''
   errorMessage.value = ''
 }

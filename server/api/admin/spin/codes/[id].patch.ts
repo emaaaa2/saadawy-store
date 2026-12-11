@@ -18,6 +18,11 @@ export default defineEventHandler(async (event) => {
   const { error } = await client.from('spin_codes').update(updates).eq('id', id)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
+  // A spin given back: its win comes off the winners list, unless the gift was already picked up.
+  if (body.reset === true && (await getSpinWinners(event))?.some((w) => w.codeId === id && !w.received)) {
+    await changeSpinWinners(event, (list) => list.filter((w) => !(w.codeId === id && !w.received)))
+  }
+
   await logActivity(event, access.email, body.reset === true ? 'spin.codeReset' : 'spin.codeUpdate', before.code, { changes: changedColumns(before, updates) })
   return { success: true }
 })

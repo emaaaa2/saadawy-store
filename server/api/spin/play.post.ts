@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
 
   if (row.spun_at) {
     const index = products.findIndex((p) => p.productId === row.prize_product_id)
-    return { alreadySpun: true, prize: spinPrize(products, index, row.prize_name) }
+    return { alreadySpun: true, prize: spinPrize(products, index, row.prize_name), ...(await findSiteWin(event, row.id)) }
   }
 
   const index = pickSegment(products, row.fixed_product_id)
@@ -26,6 +26,8 @@ export default defineEventHandler(async (event) => {
 
   // Count the gift as given (a fixed prize is given even if its count already reached 0).
   await useUpGift(event, product)
+  // On the winners list, with the number they show at the branch.
+  const ticket = await addSiteWinnerSafely(event, { codeId: row.id, name: row.customer_name, product })
 
-  return { alreadySpun: false, prize: spinPrize(products, index) }
+  return { alreadySpun: false, prize: spinPrize(products, index), ticket, wonAt: new Date().toISOString(), received: false }
 })

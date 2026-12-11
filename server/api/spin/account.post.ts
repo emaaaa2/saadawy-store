@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     if (!row) throw customerError(409, 'spinAlreadyUsed', 'You already spun the wheel')
     if (row.spun_at && (row.prize_product_id || row.prize_name)) {
       const index = products.findIndex((p) => p.productId === row.prize_product_id)
-      return { alreadySpun: true, prize: spinPrize(products, index, row.prize_name) }
+      return { alreadySpun: true, prize: spinPrize(products, index, row.prize_name), ...(await findSiteWin(event, row.id)) }
     }
     if (!row.active) throw customerError(403, 'spinCodeInactive', 'This gift code is no longer active')
 
@@ -56,7 +56,9 @@ export default defineEventHandler(async (event) => {
       .update({ prize_product_id: product.productId, prize_name: product.name })
       .eq('id', rowId)
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    return { alreadySpun: false, prize: spinPrize(products2, index) }
+    // On the winners list, with the number they show at the branch.
+    const ticket = await addSiteWinnerSafely(event, { codeId: rowId!, name: account.name || account.email || '—', product })
+    return { alreadySpun: false, prize: spinPrize(products2, index), ticket, wonAt: new Date().toISOString(), received: false }
   }
 
   // Every gift ran out: give the spin back so they can try when new gifts are added.

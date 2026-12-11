@@ -104,7 +104,44 @@
       <AdminSpinGiftsPanel v-else-if="tab === 'gifts'" ref="giftsPanel" :wheel="data.wheel" :refresh="refresh" />
 
       <template v-else>
-      <!-- Winners shown next to the wheel in shop mode -->
+      <!-- The winners list on the store, and what a website winner is told about pickup -->
+      <section class="adm-card mb-6">
+        <div class="adm-card-header">
+          <h2 class="adm-card-title">{{ $t('admin.spin.public.title') }}</h2>
+        </div>
+        <div class="p-5 space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="font-medium text-stone-800">{{ winnersPublic ? $t('admin.spin.public.listOn') : $t('admin.spin.public.listOff') }}</p>
+              <p class="text-xs text-stone-500 mt-0.5">{{ $t('admin.spin.public.listHint') }}</p>
+            </div>
+            <AdminToggle :model-value="winnersPublic" :disabled="savingPublic" :aria-label="$t('admin.spin.public.listOn')" @update:model-value="setWinnersPublic" />
+          </div>
+
+          <form class="space-y-3 border-t border-stone-200 pt-5" @submit.prevent="savePickup">
+            <div>
+              <p class="font-medium text-stone-800">{{ $t('admin.spin.public.pickupTitle') }}</p>
+              <p class="text-xs text-stone-500 mt-0.5">{{ $t('admin.spin.public.pickupHint') }}</p>
+            </div>
+            <div class="grid md:grid-cols-2 gap-3">
+              <div>
+                <label for="pickup-ar" class="adm-label">{{ $t('admin.spin.public.pickupAr') }}</label>
+                <textarea id="pickup-ar" v-model="pickup.ar" rows="3" maxlength="400" dir="rtl" class="adm-input" />
+              </div>
+              <div>
+                <label for="pickup-en" class="adm-label">{{ $t('admin.spin.public.pickupEn') }}</label>
+                <textarea id="pickup-en" v-model="pickup.en" rows="3" maxlength="400" dir="ltr" class="adm-input" />
+              </div>
+            </div>
+            <button type="submit" class="adm-btn adm-btn-primary" :disabled="savingPublic || !pickupDirty">
+              <Icon name="mdi:content-save-outline" class="text-base" />
+              {{ $t('admin.spin.public.pickupSave') }}
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Winners: from the shop (typed after a spin) and the website (added by themselves) -->
       <section class="adm-card overflow-hidden mb-6">
         <div class="adm-card-header flex-wrap gap-3">
           <h2 class="adm-card-title">{{ $t('admin.spin.winners.title') }}</h2>
@@ -136,22 +173,45 @@
           </form>
 
           <p v-if="!winners.length" class="px-5 py-8 text-sm text-stone-500 text-center">{{ $t('admin.spin.winners.empty') }}</p>
-          <div v-else class="overflow-x-auto max-h-[480px] overflow-y-auto">
-            <table class="adm-table min-w-[560px]">
+          <template v-else>
+          <div class="px-5 py-3 border-b border-stone-200">
+            <input v-model="winnerFilter" type="search" :placeholder="$t('admin.spin.winners.filter')" class="adm-input max-w-sm" >
+          </div>
+          <div class="overflow-x-auto max-h-[560px] overflow-y-auto">
+            <table class="adm-table min-w-[760px]">
               <thead>
                 <tr>
                   <th>{{ $t('admin.spin.winners.nameLabel') }}</th>
                   <th>{{ $t('admin.spin.winners.prize') }}</th>
+                  <th>{{ $t('admin.spin.winners.when') }}</th>
                   <th>{{ $t('admin.spin.winners.receivedCol') }}</th>
+                  <th>{{ $t('admin.spin.winners.shownCol') }}</th>
                   <th class="w-12"/>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="w in sortedWinners" :key="w.id" class="hover:bg-stone-50">
-                  <td class="font-medium text-stone-800">{{ w.name }}</td>
+                <tr v-for="w in filteredWinners" :key="w.id" class="hover:bg-stone-50" :class="{ 'opacity-60': w.hidden }">
+                  <td>
+                    <p class="font-medium text-stone-800">{{ w.name }}</p>
+                    <p class="flex items-center gap-1.5 mt-0.5">
+                      <span v-if="w.source === 'site'" class="adm-badge bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400">
+                        <Icon name="mdi:web" class="text-sm" />
+                        {{ $t('admin.spin.winners.fromSite') }}
+                      </span>
+                      <span v-else class="adm-badge bg-stone-100 text-stone-600">
+                        <Icon name="mdi:store-outline" class="text-sm" />
+                        {{ $t('admin.spin.winners.fromShop') }}
+                      </span>
+                      <span v-if="w.source === 'site'" class="font-mono text-xs font-semibold text-stone-700" dir="ltr" :title="$t('admin.spin.winners.ticketHint')">#{{ w.id.toUpperCase() }}</span>
+                    </p>
+                  </td>
                   <td class="text-stone-600">{{ w.prize || '—' }}</td>
+                  <td class="text-xs text-stone-500 whitespace-nowrap">{{ w.at ? formatDate(w.at) : '—' }}</td>
                   <td>
                     <AdminToggle :model-value="w.received" :disabled="savingWinners" :aria-label="$t('admin.spin.winners.receivedCol')" @update:model-value="updateWinner(w, { received: $event })" />
+                  </td>
+                  <td>
+                    <AdminToggle :model-value="!w.hidden" :disabled="savingWinners" :aria-label="$t('admin.spin.winners.shownCol')" @update:model-value="updateWinner(w, { hidden: !$event })" />
                   </td>
                   <td>
                     <button type="button" class="adm-icon-btn hover:!text-red-600 hover:!bg-red-50" :title="$t('admin.common.delete')" :aria-label="$t('admin.common.delete')" @click="removeWinner(w)">
@@ -161,7 +221,9 @@
                 </tr>
               </tbody>
             </table>
+            <p v-if="!filteredWinners.length" class="px-5 py-6 text-sm text-stone-500 text-center">{{ $t('admin.spin.winners.noMatch') }}</p>
           </div>
+          </template>
         </template>
       </section>
 
@@ -403,13 +465,23 @@ const winners = ref(null)
 watch(() => data.value?.winners, (list) => { winners.value = list ? [...list] : null }, { immediate: true })
 const savingWinners = ref(false)
 const newWinner = ref({ name: '', prize: '' })
-// Still waiting first, in the list's order.
-const sortedWinners = computed(() => [...(winners.value ?? [])].sort((a, b) => Number(a.received) - Number(b.received)))
+// Still waiting first, newest first (winners from before dates were kept stay in list order).
+const sortedWinners = computed(() => [...(winners.value ?? [])].sort((a, b) =>
+  Number(a.received) - Number(b.received) || (b.at || '').localeCompare(a.at || '')))
+const winnerFilter = ref('')
+// By name, gift, or the pickup number a website winner shows at the branch (with or without #).
+const filteredWinners = computed(() => {
+  const q = winnerFilter.value.trim().toLowerCase().replace(/^#/, '')
+  if (!q) return sortedWinners.value
+  return sortedWinners.value.filter((w) => w.name.toLowerCase().includes(q) || w.prize.toLowerCase().includes(q) || w.id.toLowerCase() === q)
+})
 
 async function saveWinners(list) {
   savingWinners.value = true
   try {
-    const res = await $fetch('/api/admin/spin/winners', { method: 'PUT', body: { winners: list } })
+    // known: so a website win that came in since this page loaded isn't dropped.
+    const known = (winners.value ?? []).map((w) => w.id)
+    const res = await $fetch('/api/admin/spin/winners', { method: 'PUT', body: { winners: list, known } })
     winners.value = res.winners
     return true
   } catch (err) {
@@ -437,6 +509,41 @@ async function removeWinner(winner) {
     danger: true,
   })
   if (ok) saveWinners(winners.value.filter((w) => w.id !== winner.id))
+}
+
+// ---- The list on the store + the pickup message (store_settings) ----
+const storeSettings = useStoreSettings()
+const winnersPublic = ref(storeSettings.value.winnersPublic !== false)
+const pickup = ref({ ar: storeSettings.value.spinPickupAr || '', en: storeSettings.value.spinPickup || '' })
+const pickupDirty = computed(() => pickup.value.ar !== (storeSettings.value.spinPickupAr || '') || pickup.value.en !== (storeSettings.value.spinPickup || ''))
+const savingPublic = ref(false)
+
+async function patchPublic(body) {
+  savingPublic.value = true
+  try {
+    const res = await $fetch('/api/admin/spin/winners-settings', { method: 'PATCH', body })
+    storeSettings.value = { ...storeSettings.value, ...res }
+    winnersPublic.value = res.winnersPublic
+    return true
+  } catch (err) {
+    toast.error(adminErrorMessage(err))
+    return false
+  } finally {
+    savingPublic.value = false
+  }
+}
+
+async function setWinnersPublic(value) {
+  winnersPublic.value = value
+  if (await patchPublic({ winnersPublic: value })) toast.success(value ? t('admin.spin.public.listShown') : t('admin.spin.public.listHidden'))
+  else winnersPublic.value = !value
+}
+
+async function savePickup() {
+  if (await patchPublic({ spinPickupAr: pickup.value.ar, spinPickup: pickup.value.en })) {
+    pickup.value = { ar: storeSettings.value.spinPickupAr, en: storeSettings.value.spinPickup }
+    toast.success(t('admin.spin.public.pickupSaved'))
+  }
 }
 
 // ---- Codes ----

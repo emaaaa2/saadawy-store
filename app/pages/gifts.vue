@@ -69,6 +69,8 @@
         </component>
       </div>
     </template>
+
+    <SpinWinnersList />
   </div>
 </template>
 

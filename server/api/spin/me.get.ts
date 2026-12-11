@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
   const won = !!row?.spun_at && !!(row.prize_product_id || row.prize_name)
 
   return {
+    ...(won ? await findSiteWin(event, row!.id) : {}),
     signedIn: true,
     name: account.name,
     email: account.email,

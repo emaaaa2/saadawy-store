@@ -58,6 +58,11 @@ export interface StoreSettings {
   // Gift wheel on the website: an account this many days old or younger spins with the
   // new-account chances (Dashboard → الهدايا). 0 = every account.
   spinNewAccountDays: number
+  // The wheel's winners list on /spin and /gifts (Dashboard → عجلة الهدايا → الفايزين).
+  winnersPublic: boolean
+  // What a website winner is told about picking up the gift (instead of a WhatsApp button).
+  spinPickup: string
+  spinPickupAr: string
   welcomeCouponCode: string
   welcomeMessage: string
   welcomeMessageAr: string
@@ -89,6 +94,9 @@ export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
   welcomePopupEnabled: true,
   giftsPageEnabled: false,
   spinNewAccountDays: 30,
+  winnersPublic: true,
+  spinPickup: 'Come pick up your gift at our branch on Thursday or Friday at 7 PM, and show us a screenshot of this screen.',
+  spinPickupAr: 'تعالى استلم هديتك من الفرع يوم الخميس أو الجمعة الساعة 7 بالليل، ومعاك سكرين شوت للشاشة دي.',
   welcomeCouponCode: 'WELCOME10',
   welcomeMessage: 'Enjoy 10% off your first order — just use the code below at checkout.',
   welcomeMessageAr: 'استمتع بخصم 10% على أول طلب — استخدم الكود ده عند الدفع.',
@@ -103,6 +111,7 @@ export const BILINGUAL_SETTINGS = {
   openingHours: { en: 'openingHours', ar: 'openingHoursAr' },
   deliveryTime: { en: 'deliveryTime', ar: 'deliveryTimeAr' },
   welcomeMessage: { en: 'welcomeMessage', ar: 'welcomeMessageAr' },
+  spinPickup: { en: 'spinPickup', ar: 'spinPickupAr' },
 } as const
 
 export type BilingualSetting = keyof typeof BILINGUAL_SETTINGS
@@ -123,6 +132,8 @@ const TEXT_LIMITS: Partial<Record<keyof StoreSettings, number>> = {
   deliveryTimeAr: 60,
   welcomeMessage: 300,
   welcomeMessageAr: 300,
+  spinPickup: 400,
+  spinPickupAr: 400,
 }
 
 // Keeps only known keys with the right types, so stored settings can never break the storefront.
@@ -145,6 +156,8 @@ export function sanitizeStoreSettings(input: unknown): StoreSettings {
       result.subcategories = sanitizeSubcategories(value)
     } else if (key === 'welcomePopupEnabled') {
       if (typeof value === 'boolean') result.welcomePopupEnabled = value
+    } else if (key === 'winnersPublic') {
+      if (typeof value === 'boolean') result.winnersPublic = value
     } else if (key === 'giftsPageEnabled') {
       if (typeof value === 'boolean') result.giftsPageEnabled = value
     } else if (key === 'spinNewAccountDays') {
