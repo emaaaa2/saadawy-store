@@ -15,6 +15,8 @@ export default {
   addToWishlist: 'Add to wishlist',
   removeFromWishlist: 'Remove from wishlist',
   quickView: 'Quick view',
+  photoCount: 'Photos: {count}',
+  photoHint: 'Move over the photo to see more',
   previous: 'Previous',
   next: 'Next',
   page: 'Page {page} of {total}',

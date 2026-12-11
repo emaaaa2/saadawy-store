@@ -15,6 +15,8 @@ export default {
   addToWishlist: 'أضف للمفضلة',
   removeFromWishlist: 'شيل من المفضلة',
   quickView: 'نظرة سريعة',
+  photoCount: 'عدد الصور: {count}',
+  photoHint: 'حرّك على الصورة تشوف باقي الصور',
   previous: 'السابق',
   next: 'التالي',
   page: 'صفحة {page} من {total}',

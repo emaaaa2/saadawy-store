@@ -14,6 +14,7 @@
           :key="product.id"
           :product="product"
           :badge="badge"
+          :swipe="false"
           class="snap-start shrink-0 w-[45%] sm:w-[30%] lg:w-[22%]"
         />
       </div>

@@ -7,7 +7,9 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 const SECTIONS = ['makeup', 'skincare', 'perfume', 'haircare', 'kitchen', 'bags', 'accessories', 'hijab']
 const PER_SHELF = 12
 const MIN_SHELF = 4 // a section with fewer products gets no row
-const FIELDS = 'id, sku, slug, name, name_en, brand, price, sale_price, image, badge, stock, category, subcategory, created_at'
+const FIELDS = 'id, sku, slug, name, name_en, brand, price, sale_price, image, images, badge, stock, category, subcategory, created_at'
+// Cards show the first few photos (moving over the photo); the page stays light for codes with dozens.
+const CARD_PHOTOS = 7
 // Products with colours open their page from the card instead of going straight to the cart.
 const WITH_VARIANTS = `${FIELDS}, has_variants`
 
@@ -44,9 +46,16 @@ export default defineCachedEventHandler(async (event) => {
       ratings.get(r.product_id)!.push(r.rating)
     }
   }
-  const withRating = <T extends { id: string }>(list: T[]) => list.map((p) => {
+  const withRating = <T extends { id: string; images?: string[] | null }>(list: T[]) => list.map((p) => {
     const r = ratings.get(p.id)
-    return { ...p, rating: r ? r.reduce((a, b) => a + b, 0) / r.length : null, reviewCount: r ? r.length : 0 }
+    const images = p.images ?? []
+    return {
+      ...p,
+      images: images.slice(0, CARD_PHOTOS),
+      photoCount: images.length + 1,
+      rating: r ? r.reduce((a, b) => a + b, 0) / r.length : null,
+      reviewCount: r ? r.length : 0,
+    }
   })
 
   return {

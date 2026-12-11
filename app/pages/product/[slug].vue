@@ -28,7 +28,15 @@
 
       <div class="grid md:grid-cols-2 gap-phi-3">
       <div>
-        <div class="relative aspect-square bg-tint rounded-2xl overflow-hidden">
+        <!-- Drag with the mouse or swipe on a phone to see the other photos. -->
+        <div
+          class="relative aspect-square bg-tint rounded-2xl overflow-hidden select-none"
+          :class="galleryImages.length > 1 ? 'touch-pan-y cursor-grab active:cursor-grabbing' : ''"
+          @pointerdown="onGalleryDown"
+          @pointerup="onGalleryUp"
+          @pointercancel="galleryStart = null"
+          @dragstart.prevent
+        >
           <NuxtImg
             v-if="galleryImages[activeImageIndex] && !failedImages.has(galleryImages[activeImageIndex])"
             :src="galleryImages[activeImageIndex]"
@@ -82,14 +90,19 @@
             >
               <Icon name="mdi:chevron-right" class="text-2xl rtl:-scale-x-100" />
             </button>
+            <span class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm" dir="ltr">
+              {{ activeImageIndex + 1 }} / {{ galleryImages.length }}
+            </span>
           </template>
         </div>
 
-        <div v-if="galleryImages.length > 1" class="grid grid-cols-5 gap-2 mt-3">
+        <!-- One row of thumbnails that scrolls sideways (some codes have dozens of colours). -->
+        <div v-if="galleryImages.length > 1" ref="thumbStrip" class="flex gap-2 mt-3 overflow-x-auto snap-x pb-1 scrollbar-hide">
           <button
             v-for="(img, index) in galleryImages"
             :key="index"
-            class="aspect-square rounded-lg overflow-hidden border-2 transition"
+            :data-thumb="index"
+            class="w-[18%] shrink-0 snap-start aspect-square rounded-lg overflow-hidden border-2 transition"
             :class="index === activeImageIndex ? 'border-gold' : 'border-transparent opacity-70 hover:opacity-100'"
             @click="activeImageIndex = index"
           >
@@ -308,6 +321,36 @@ const galleryImages = computed(() => {
 watch(product, () => {
   activeImageIndex.value = 0
 })
+
+const thumbStrip = ref(null)
+// Keep the chosen photo's thumbnail in view in the scrolling row.
+watch(activeImageIndex, (index) => {
+  const strip = thumbStrip.value
+  const thumb = strip?.querySelector(`[data-thumb="${index}"]`)
+  if (!strip || !thumb) return
+  // Scrolls only the row, never the page.
+  // Measured on screen, so it works the same right-to-left and left-to-right.
+  const box = strip.getBoundingClientRect()
+  const at = thumb.getBoundingClientRect()
+  strip.scrollBy({ left: at.left + at.width / 2 - (box.left + box.width / 2), behavior: 'smooth' })
+})
+
+// Mouse drag or finger swipe on the big photo: next/previous photo.
+const galleryStart = ref(null)
+function onGalleryDown(event) {
+  if (galleryImages.value.length < 2 || event.target.closest('button')) return
+  galleryStart.value = { x: event.clientX, y: event.clientY }
+}
+function onGalleryUp(event) {
+  const start = galleryStart.value
+  galleryStart.value = null
+  if (!start) return
+  const dx = event.clientX - start.x
+  if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(event.clientY - start.y)) return
+  const n = galleryImages.value.length
+  const step = (dx < 0 ? 1 : -1) * (isAr.value ? -1 : 1)
+  activeImageIndex.value = (activeImageIndex.value + step + n) % n
+}
 
 // Search engines read the English page (the default language), so the original Arabic
 // name also goes in the title, description and product data; otherwise searches in Arabic
