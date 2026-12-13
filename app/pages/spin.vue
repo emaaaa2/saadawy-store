@@ -64,6 +64,10 @@
             <p class="text-2xl md:text-3xl font-bold text-ink mb-3">{{ customer }} <span aria-hidden="true">🎉</span></p>
             <p v-if="me.isNew" class="inline-block text-sm font-semibold text-olive bg-champagne/60 rounded-full px-4 py-1.5 mb-3">{{ $t('spin.account.newBoost') }}</p>
             <p class="text-sm text-taupe mb-6">{{ me.active ? $t('spin.readyText') : $t('spin.account.inactive') }}</p>
+            <!-- One spin per account or code: said before the button, so nobody spins by mistake. -->
+            <p v-if="me.active" class="flex items-start gap-2 text-start text-sm font-semibold text-olive dark:text-gold bg-champagne/50 dark:bg-gold/10 border border-gold/30 rounded-xl px-4 py-3 mb-4">
+              <Icon name="mdi:information-outline" class="text-lg text-gold shrink-0 mt-px" />{{ $t('spin.oneSpin') }}
+            </p>
             <p v-if="errorMessage" class="text-sm text-red-500 mb-3">{{ errorMessage }}</p>
             <button
               v-if="me.active"
@@ -115,6 +119,9 @@
           <p class="text-sm text-taupe mb-1">{{ $t('spin.hello') }}</p>
           <p class="text-2xl md:text-3xl font-bold text-ink mb-3">{{ customer }} <span aria-hidden="true">🎉</span></p>
           <p class="text-sm text-taupe mb-6">{{ $t('spin.readyText') }}</p>
+          <p class="flex items-start gap-2 text-start text-sm font-semibold text-olive dark:text-gold bg-champagne/50 dark:bg-gold/10 border border-gold/30 rounded-xl px-4 py-3 mb-4">
+            <Icon name="mdi:information-outline" class="text-lg text-gold shrink-0 mt-px" />{{ $t('spin.oneSpin') }}
+          </p>
           <p v-if="errorMessage" class="text-sm text-red-500 mb-3">{{ errorMessage }}</p>
           <button
             type="button"

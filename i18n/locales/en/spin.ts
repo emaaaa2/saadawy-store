@@ -16,6 +16,7 @@ export default {
   hello: 'Welcome',
   readyText: 'Your gift is waiting on the wheel. Spin it and see what you win!',
   spinNow: 'Spin now',
+  oneSpin: 'Note: you get one spin only, and the gift the wheel stops on is yours.',
   spinning: 'Spinning…',
   otherCode: 'Use another code',
   congrats: 'Congratulations!',
