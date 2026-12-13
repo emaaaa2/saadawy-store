@@ -111,6 +111,22 @@
         />
         <span class="text-xs text-taupe">({{ product.reviewCount }})</span>
       </div>
+      <!-- Products with colours: "Available in 5 colours" with the first few as dots (swatch colour or photo). -->
+      <div v-if="product.colourCount" class="flex items-center gap-1.5 mb-1 min-w-0">
+        <span class="flex -space-x-1 rtl:space-x-reverse shrink-0">
+          <span
+            v-for="(colour, index) in product.colours"
+            :key="index"
+            class="w-3.5 h-3.5 rounded-full border border-surface ring-1 ring-ink/15 overflow-hidden bg-tint"
+            :class="{ 'opacity-40': colour.soldOut }"
+            :style="colour.color ? { backgroundColor: colour.color } : null"
+            :title="isAr ? colour.name : colour.name_en || colour.name"
+          >
+            <img v-if="!colour.color && colour.image" :src="colour.image" alt="" loading="lazy" class="w-full h-full object-cover" />
+          </span>
+        </span>
+        <span class="text-xs font-medium text-gold truncate">{{ tc('product.variant.availableIn', product.colourCount) }}</span>
+      </div>
       <p v-if="product.stock > 0 && product.stock < 3" class="text-xs font-semibold text-red-500 mb-1">
         {{ $t('common.onlyLeft', { count: product.stock }) }}
       </p>
@@ -157,7 +173,7 @@ const props = defineProps({
 const cart = useCartStore()
 const wishlist = useWishlistStore()
 const quickViewStore = useQuickViewStore()
-const { t, isAr } = useLang()
+const { t, tc, isAr } = useLang()
 const imageFailed = ref(false)
 
 watch(() => props.product.image, () => { imageFailed.value = false; current.value = 0 })

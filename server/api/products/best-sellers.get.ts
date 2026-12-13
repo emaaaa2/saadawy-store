@@ -96,7 +96,7 @@ export default defineCachedEventHandler(async (event) => {
   }
 
   return {
-    products: paged,
+    products: await withColourSummary(client, paged),
     total,
     page,
     totalPages: Math.ceil(total / limit)

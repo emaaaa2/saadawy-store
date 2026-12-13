@@ -21,7 +21,7 @@ export async function getSpinAccount(event: H3Event) {
   const user = data.user
 
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>
-  const name = String(meta.full_name || meta.name || user.email?.split('@')[0] || '').trim().slice(0, 80)
+  const name = String(customerDisplayName(meta) || user.email?.split('@')[0] || '').trim().slice(0, 80)
 
   const settings = await getStoreSettings(event)
   const days = settings.spinNewAccountDays

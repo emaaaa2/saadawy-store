@@ -373,8 +373,10 @@ onMounted(async () => {
   const restored = restoreAddress();
   if (!user.value) return;
 
+  // Name and phone from My Account (pages/account), then the last order.
   const meta = user.value.user_metadata ?? {};
-  form.value.customerName ||= meta.full_name || meta.name || "";
+  form.value.customerName ||= customerDisplayName(meta);
+  form.value.phone ||= customerPhone(meta);
 
   try {
     const { orders } = await $fetch("/api/account/orders", { query: { limit: 1 } });
@@ -439,6 +441,17 @@ function saveLastOrder(order, extra = {}) {
   }))
 }
 
+// A signed-in customer without a name/phone in My Account keeps the ones from this order for next time.
+const supabase = useSupabaseClient()
+function rememberDetails() {
+  if (!user.value) return
+  const meta = user.value.user_metadata ?? {}
+  const data = {}
+  if (!meta.display_name && form.value.customerName.trim()) data.display_name = form.value.customerName.replace(/s+/g, ' ').trim().slice(0, 60)
+  if (!customerPhone(meta)) data.phone = normalizePhone(form.value.phone)
+  if (Object.keys(data).length) supabase.auth.updateUser({ data }).catch(() => {}) // a convenience only
+}
+
 async function handleSubmit() {
   // Same rule the server uses (shared/utils/phone.ts), so the customer hears about it right away.
   if (!isEgyptianMobile(form.value.phone)) {
@@ -472,6 +485,7 @@ async function handleSubmit() {
       }
     })
     rememberAddress()
+    rememberDetails()
 
     if (form.value.paymentMethod === 'card') {
       try {

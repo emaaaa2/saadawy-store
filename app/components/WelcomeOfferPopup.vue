@@ -51,12 +51,15 @@ const couponCode = computed(() => settings.value.welcomeCouponCode)
 const showPopup = ref(false)
 const copied = ref(false)
 const STORAGE_KEY = 'saadawy-welcome-offer-seen'
+const detailsPopupOpen = useState('details-popup-open', () => false)
 
 onMounted(() => {
   if (!settings.value.welcomePopupEnabled || !couponCode.value) return
   if (localStorage.getItem(STORAGE_KEY)) return
 
   setTimeout(() => {
+    // Not on top of the "complete your details" popup after signing in.
+    if (detailsPopupOpen.value) return
     showPopup.value = true
   }, 2500)
 })

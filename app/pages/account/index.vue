@@ -39,6 +39,55 @@
       </div>
     </div>
 
+    <!-- The name shown on the site and the phone: checkout fills them in from here. -->
+    <form class="bg-surface border border-ink/10 rounded-2xl p-5 mb-phi-3" novalidate @submit.prevent="saveDetails">
+      <h2 class="text-lg font-bold text-ink">{{ $t('pages.account.details.title') }}</h2>
+      <p class="text-sm text-taupe mb-4">{{ $t('pages.account.details.hint') }}</p>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label for="account-name" class="block text-sm font-medium text-ink mb-1">{{ $t('pages.account.details.name') }}</label>
+          <input
+            id="account-name"
+            v-model="details.name"
+            type="text"
+            dir="auto"
+            maxlength="60"
+            autocomplete="name"
+            :placeholder="$t('pages.account.details.namePlaceholder')"
+            class="w-full border border-ink/20 rounded-lg px-4 py-2.5 outline-none focus:border-gold bg-surface placeholder:text-taupe"
+          />
+        </div>
+        <div>
+          <label for="account-phone" class="block text-sm font-medium text-ink mb-1">{{ $t('pages.account.details.phone') }}</label>
+          <input
+            id="account-phone"
+            v-model="details.phone"
+            type="tel"
+            dir="ltr"
+            inputmode="tel"
+            maxlength="20"
+            autocomplete="tel"
+            :placeholder="$t('pages.account.details.phonePlaceholder')"
+            class="w-full border border-ink/20 rounded-lg px-4 py-2.5 outline-none focus:border-gold bg-surface placeholder:text-taupe rtl:text-right"
+          />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 mt-4">
+        <button
+          type="submit"
+          :disabled="isSavingDetails || !detailsChanged"
+          class="bg-olive text-beige px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-gold hover:text-olive transition disabled:opacity-50"
+        >
+          {{ isSavingDetails ? $t('pages.account.details.saving') : $t('pages.account.details.save') }}
+        </button>
+        <p v-if="detailsError" class="text-sm text-red-500">{{ detailsError }}</p>
+        <p v-else-if="detailsSaved" class="flex items-center gap-1 text-sm text-sage">
+          <Icon name="mdi:check-circle" class="text-base" />
+          {{ $t('pages.account.details.saved') }}
+        </p>
+      </div>
+    </form>
+
     <h2 class="text-lg font-bold text-ink mb-4">{{ $t('pages.account.myOrders') }}</h2>
 
     <div v-if="pending" class="space-y-3">
@@ -117,7 +166,7 @@ const { data, pending, error, refresh } = await useFetch('/api/account/orders')
 const orders = computed(() => data.value?.orders ?? [])
 
 const meta = computed(() => user.value?.user_metadata ?? {})
-const displayName = computed(() => meta.value.full_name || meta.value.name || user.value?.email || t('pages.account.eyebrow'))
+const displayName = computed(() => customerDisplayName(meta.value) || user.value?.email || t('pages.account.eyebrow'))
 const avatarUrl = computed(() => meta.value.avatar_url || meta.value.picture || '')
 const initial = computed(() => displayName.value.charAt(0).toUpperCase())
 
@@ -127,6 +176,31 @@ const statusStyles = {
   confirmed: 'bg-sage/10 text-sage',
   delivered: 'bg-green-50 dark:bg-green-500/15 text-green-600',
   cancelled: 'bg-red-50 dark:bg-red-500/15 text-red-500',
+}
+
+// My details: saved on the account (user_metadata), see shared/utils/customerProfile.ts.
+const details = ref({ name: '', phone: '' })
+const savedDetails = ref({ name: '', phone: '' })
+watch(meta, (value) => {
+  savedDetails.value = { name: customerDisplayName(value), phone: customerPhone(value) }
+  details.value = { ...savedDetails.value }
+}, { immediate: true })
+const detailsChanged = computed(() => details.value.name.trim() !== savedDetails.value.name || normalizePhone(details.value.phone) !== savedDetails.value.phone)
+const isSavingDetails = ref(false)
+const detailsError = ref('')
+const detailsSaved = ref(false)
+
+const { save } = useCustomerDetails()
+async function saveDetails() {
+  detailsError.value = ''
+  detailsSaved.value = false
+  isSavingDetails.value = true
+  detailsError.value = await save(details.value)
+  isSavingDetails.value = false
+  if (detailsError.value) return
+  savedDetails.value = { name: details.value.name.replace(/\s+/g, ' ').trim(), phone: details.value.phone.trim() ? normalizePhone(details.value.phone) : '' }
+  details.value = { ...savedDetails.value }
+  detailsSaved.value = true
 }
 
 async function signOut() {

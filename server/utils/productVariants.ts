@@ -34,3 +34,17 @@ export async function getVariants(client: Client, productIds: string[]) {
   for (const variant of (data ?? []) as ProductVariant[]) (byProduct[variant.product_id] ??= []).push(variant)
   return byProduct
 }
+
+/** For product cards: how many colours a product has and the first few (dot colour or photo, name). */
+export async function withColourSummary<T extends { id: string; has_variants?: boolean | null }>(client: Client, products: T[], shown = 5) {
+  const byProduct = await getVariants(client, products.filter((p) => p.has_variants).map((p) => p.id))
+  return products.map((p) => {
+    const colours = byProduct[p.id]
+    if (!colours?.length) return p
+    return {
+      ...p,
+      colourCount: colours.length,
+      colours: colours.slice(0, shown).map((v) => ({ name: v.name, name_en: v.name_en, color: v.color, image: v.image, soldOut: v.stock <= 0 })),
+    }
+  })
+}

@@ -58,9 +58,12 @@ export default defineCachedEventHandler(async (event) => {
     }
   })
 
+  // Colour count and dots for products with colours, in one query for the whole page.
+  const summaries = new Map((await withColourSummary(client, all)).map((p) => [p.id, p]))
+  const forCards = <T extends { id: string; images?: string[] | null }>(list: T[]) => withRating(list.map((p) => summaries.get(p.id) as T ?? p))
   return {
-    deals: withRating(onSale),
-    newArrivals: withRating(newArrivals.data ?? []),
-    sections: shelves.map((s) => ({ slug: s.slug, products: withRating(s.products) })),
+    deals: forCards(onSale),
+    newArrivals: forCards(newArrivals.data ?? []),
+    sections: shelves.map((s) => ({ slug: s.slug, products: forCards(s.products) })),
   }
 }, { name: 'home-shelves', getKey: () => 'all', maxAge: 300, swr: true })

@@ -9,6 +9,7 @@ export default {
     label: 'Colour / shade',
     choose: 'Choose below',
     chooseShort: 'Choose colour',
+    availableIn: 'Available in {count} colour | Available in {count} colours',
     required: 'Please choose a colour or shade first',
   },
   notFound: 'Product not found',

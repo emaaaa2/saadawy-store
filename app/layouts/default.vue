@@ -15,6 +15,7 @@
     <CartSidebar />
     <AppToast />
     <WelcomeOfferPopup />
+    <CompleteDetailsPopup />
   </div>
 </template>
 

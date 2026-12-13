@@ -97,7 +97,7 @@ export default defineEventHandler(async (event) => {
   }
 
   return {
-    products,
+    products: await withColourSummary(client, products ?? []),
     total: count,
     page,
     totalPages: Math.ceil((count ?? 0) / limit)
