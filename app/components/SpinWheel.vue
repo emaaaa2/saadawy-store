@@ -15,8 +15,9 @@
     >
       <svg viewBox="-250 -250 500 500" class="w-full h-full drop-shadow-xl" role="img" :aria-label="label">
         <defs>
-          <clipPath :id="clipId">
-            <circle cx="0" cy="0" :r="imageSize / 2" />
+          <!-- Sized to each photo, so one clip fits photos of every ring. -->
+          <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
+            <circle cx="0.5" cy="0.5" r="0.5" />
           </clipPath>
         </defs>
 
@@ -30,23 +31,27 @@
             :d="slicePath(i)"
             :fill="SLICE_COLORS[i % SLICE_COLORS.length]"
             stroke="#B08D57"
-            stroke-width="2"
+            :stroke-width="segments.length > 40 ? 1 : 2"
           />
-          <g v-for="(segment, i) in segments" :key="`p${i}`" :transform="`rotate(${(i + 0.5) * sliceAngle}) translate(0 ${-imageRadius})`">
-            <circle :r="imageSize / 2 + 4" fill="#fff" stroke="#E6D3A3" stroke-width="2" />
+          <g
+            v-for="(segment, i) in segments"
+            :key="`p${i}`"
+            :transform="`rotate(${(i + 0.5) * sliceAngle}) translate(0 ${-ring(i).radius})`"
+          >
+            <circle :r="ring(i).size / 2 + (ring(i).size > 40 ? 4 : 2)" fill="#fff" stroke="#E6D3A3" :stroke-width="ring(i).size > 40 ? 2 : 1" />
             <image
               v-if="segment.image"
               :href="thumb(segment.image)"
-              :x="-imageSize / 2"
-              :y="-imageSize / 2"
-              :width="imageSize"
-              :height="imageSize"
+              :x="-ring(i).size / 2"
+              :y="-ring(i).size / 2"
+              :width="ring(i).size"
+              :height="ring(i).size"
               preserveAspectRatio="xMidYMid slice"
               :clip-path="`url(#${clipId})`"
             />
             <!-- No photo yet: the product name, wrapped inside the circle. -->
-            <foreignObject v-else :x="-imageSize / 2" :y="-imageSize / 2" :width="imageSize" :height="imageSize">
-              <div class="spin-name" :style="{ fontSize: `${Math.max(imageSize / 6.5, 7)}px` }">{{ segment.name }}</div>
+            <foreignObject v-else :x="-ring(i).size / 2" :y="-ring(i).size / 2" :width="ring(i).size" :height="ring(i).size">
+              <div class="spin-name" :style="{ fontSize: `${Math.max(ring(i).size / 6.5, 4)}px` }">{{ segment.name }}</div>
             </foreignObject>
           </g>
         </template>
@@ -83,18 +88,27 @@ const SLICE_COLORS = ['#FBF4EB', '#E6D3A3', '#F3E4DC', '#D9DFD6']
 
 // Small copies of the product photos (resized on the live site; dev serves the originals).
 const image = useImage()
-const thumb = (src) => image(src, { width: 200, height: 200, fit: 'cover' })
+const thumb = (src) => {
+  const px = props.segments.length > 36 ? 100 : 200
+  return image(src, { width: px, height: px, fit: 'cover' })
+}
 
 const clipId = `spin-clip-${useId()}`
 const rotation = ref(0)
 const spinning = ref(false)
 
 const sliceAngle = computed(() => 360 / Math.max(props.segments.length, 1))
-const imageRadius = 158
-const imageSize = computed(() => {
+// Up to 16 gifts the photos sit on one ring. With more, the slices get too thin,
+// so the photos take turns on 2 or 3 rings (outer, middle, inner) to stay big enough to see.
+const rings = computed(() => {
   const n = Math.max(props.segments.length, 2)
-  return Math.min(92, 2 * imageRadius * Math.sin(Math.PI / n) * 0.72)
+  if (n <= 16) return [{ radius: 158, size: Math.min(92, 2 * 158 * Math.sin(Math.PI / n) * 0.72) }]
+  const radii = n <= 36 ? [190, 128] : [205, 160, 115]
+  const gap = radii[0] - radii[1]
+  const step = Math.min((radii.length * Math.PI) / n, Math.PI / 2)
+  return radii.map((radius) => ({ radius, size: Math.min(92, gap * 0.9, 2 * radius * Math.sin(step) * 0.85) }))
 })
+const ring = (i) => rings.value[i % rings.value.length]
 
 function point(angleDeg, r) {
   const rad = (angleDeg * Math.PI) / 180

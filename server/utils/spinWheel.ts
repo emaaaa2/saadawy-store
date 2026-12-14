@@ -4,7 +4,7 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 // The gift wheel (supabase_add_spin_wheel.sql), edited from Dashboard → عجلة الهدايا.
 
 export const SPIN_MIN_SEGMENTS = 2
-export const SPIN_MAX_SEGMENTS = 16
+export const SPIN_MAX_SEGMENTS = 100
 export const SPIN_MAX_WEIGHT = 100
 export const SPIN_MAX_QUANTITY = 100000
 export const SPIN_CODE_PATTERN = /^[A-Z0-9_-]{3,30}$/

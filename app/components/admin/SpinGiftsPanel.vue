@@ -214,7 +214,7 @@ const props = defineProps({
 })
 const { t } = useLang()
 
-const MAX_SEGMENTS = 16
+const MAX_SEGMENTS = 100
 const toast = useToastStore()
 
 // ---- The public page /gifts (on/off) ----
