@@ -1,7 +1,8 @@
 // The public gifts page (/gifts): the gift wheel's products, and which ones are still up for grabs.
 // Only shown while it is switched on in Dashboard → الهدايا. Chances stay private.
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'no-store')
+// Kept for 10 seconds (per server copy) so a crowd opening /gifts at once doesn't rebuild it for
+// each visitor; a gift that runs out shows as such up to 10 s later. Spins are always checked live.
+export default defineCachedEventHandler(async (event) => {
   const settings = await getStoreSettings(event)
   if (!settings.giftsPageEnabled) return { enabled: false, gifts: [] }
 
@@ -27,4 +28,4 @@ export default defineEventHandler(async (event) => {
     // Gifts still up for grabs first, the ones that ran out at the end.
     gifts: [...byProduct.values()].sort((a, b) => Number(a.soldOut) - Number(b.soldOut)),
   }
-})
+}, { maxAge: 10, name: 'gifts-page', getKey: () => 'list' })

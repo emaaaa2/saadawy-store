@@ -1,6 +1,7 @@
-// The gift wheel as the store shows it on /spin (and whether to show it at all).
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'no-store')
+// The gift wheel as the store shows it on /spin (and whether to show it at all). Every page asks
+// for it (the floating gift button), so it's kept for 10 seconds per server copy; a change made in
+// the dashboard reaches the store up to 10 s later. The prize itself is always picked live.
+export default defineCachedEventHandler(async (event) => {
   const wheel = await getSpinWheel(event)
   if (!wheel.enabled) return { enabled: false, titleAr: '', titleEn: '', segments: [] }
 
@@ -12,4 +13,4 @@ export default defineEventHandler(async (event) => {
     // Weights and stock stay on the server.
     segments: products.map(({ productId, name, nameEn, image, slug }) => ({ productId, name, nameEn, image, slug })),
   }
-})
+}, { maxAge: 10, name: 'spin-wheel', getKey: () => 'wheel' })
