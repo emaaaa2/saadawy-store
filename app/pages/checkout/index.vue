@@ -215,6 +215,29 @@
             <span class="text-sm text-ink">{{ $t(`checkout.payment.${method.value}`) }}</span>
           </label>
         </div>
+        <!-- Card: paid at the branch only, so an online order can't be placed with it. -->
+        <div
+          v-if="form.paymentMethod === 'card'"
+          class="mt-3 rounded-2xl border-2 border-gold/60 bg-gold/10 p-4"
+          role="alert"
+        >
+          <h3 class="flex items-center gap-2 font-bold text-ink mb-1">
+            <Icon name="mdi:storefront-outline" class="text-2xl text-gold shrink-0" />
+            {{ $t('checkout.cardBranch.title') }}
+          </h3>
+          <p class="text-sm text-ink">{{ $t('checkout.cardBranch.text') }}</p>
+          <p v-if="branchAddress" class="text-xs text-taupe mt-2" dir="auto">{{ branchAddress }}</p>
+          <a
+            v-if="storeSettings.mapUrl"
+            :href="storeSettings.mapUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-2 inline-flex items-center gap-1 text-xs text-taupe underline hover:text-ink"
+          >
+            <Icon name="mdi:map-marker-outline" class="text-sm" />
+            {{ $t('checkout.cardBranch.map') }}
+          </a>
+        </div>
         <!-- Mobile wallet / InstaPay: where to send the money, and the screenshot (optional here,
              it can also be sent from the success page or on WhatsApp). -->
         <div
@@ -252,7 +275,7 @@
 
       <button
         type="submit"
-        :disabled="isSubmitting"
+        :disabled="isSubmitting || form.paymentMethod === 'card'"
         class="w-full bg-olive text-beige py-3.5 rounded-full font-semibold hover:bg-gold hover:text-olive transition disabled:opacity-50"
       >
         {{ isSubmitting ? $t('checkout.placing') : $t('checkout.placeOrder') }}
@@ -272,12 +295,13 @@
 const cart = useCartStore();
 const user = useSupabaseUser();
 const toast = useToastStore();
-const { t, price, cartItemName, governorateName } = useLang();
+const { t, price, cartItemName, governorateName, settingText } = useLang();
 const isSubmitting = ref(false);
 const phoneError = ref("");
 useSeoMeta({ title: () => t("checkout.title"), robots: "noindex" });
 const storeSettings = useStoreSettings();
 const paymentMethods = computed(() => enabledPaymentMethods(storeSettings.value));
+const branchAddress = computed(() => settingText('address'));
 
 const { data: shippingSettings } = await useFetch('/api/shipping-settings', { key: 'shipping-settings' });
 
@@ -453,6 +477,9 @@ function rememberDetails() {
 }
 
 async function handleSubmit() {
+  // Card is paid at the branch only (the note under the choice says so).
+  if (form.value.paymentMethod === 'card') return
+
   // Same rule the server uses (shared/utils/phone.ts), so the customer hears about it right away.
   if (!isEgyptianMobile(form.value.phone)) {
     phoneError.value = t('errors.phoneInvalid')

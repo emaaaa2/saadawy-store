@@ -1,6 +1,7 @@
 // Messages for error codes the server sends (server/utils/customerError.ts).
 export default {
   paymentMethod: 'اختار طريقة دفع متاحة',
+  cardBranchOnly: 'الدفع بالكارت متاح في الفرع بس. اختار كاش عند الاستلام أو محفظة إلكترونية / إنستاباي.',
   invalidItems: 'فيه منتجات في السلة مبقتش متاحة',
   invalidQuantity: 'الكمية مش صحيحة',
   couponMissing: 'اكتب كود الخصم',

@@ -67,6 +67,11 @@ export default {
     bank_transfer: 'Mobile Wallet / InstaPay',
     card: 'Pay by Card',
   },
+  cardBranch: {
+    title: 'Card payment is at the branch only',
+    text: 'Paying by card is only available at our branch. To order online, choose cash on delivery or mobile wallet / InstaPay, or visit the branch and pay by card there.',
+    map: 'Branch location on the map',
+  },
   walletNote: 'After you place the order, we\'ll show you the Vodafone Cash / InstaPay number to transfer to. Then send us a screenshot of the transfer on WhatsApp and we\'ll prepare your order right away.',
   placeOrder: 'Place Order',
   placing: 'Placing Order...',

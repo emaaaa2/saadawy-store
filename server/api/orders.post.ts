@@ -18,6 +18,10 @@ export default defineEventHandler(async (event) => {
   if (!enabledPaymentMethods(settings).some((method) => method.value === body.paymentMethod)) {
     throw customerError(400, 'paymentMethod', 'Please choose an available payment method')
   }
+  // Card is paid at the branch only; checkout says so and doesn't let the order through.
+  if (body.paymentMethod === 'card') {
+    throw customerError(400, 'cardBranchOnly', 'Card payment is only available at our branch')
+  }
 
   const customerName = typeof body.customerName === 'string' ? body.customerName.trim() : ''
   // Checkout sends the address in parts (area, street, building, floor, apartment); the order keeps

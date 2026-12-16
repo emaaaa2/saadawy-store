@@ -1,6 +1,7 @@
 // Messages for error codes the server sends (server/utils/customerError.ts).
 export default {
   paymentMethod: 'Please choose an available payment method',
+  cardBranchOnly: 'Card payment is only available at our branch. Please choose cash on delivery or mobile wallet / InstaPay.',
   invalidItems: 'One or more items in your cart are no longer available',
   invalidQuantity: 'Invalid item quantity',
   couponMissing: 'Please enter a coupon code',
