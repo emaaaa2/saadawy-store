@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { serverSupabaseServiceRole } from '#supabase/server'
+import type { SpinWinner } from './spinWinners'
 
 // The gift wheel (supabase_add_spin_wheel.sql), edited from Dashboard → عجلة الهدايا.
 
@@ -174,11 +175,56 @@ export function pickSegment(products: SpinWheelProduct[], fixedProductId: string
 }
 
 /**
- * Takes one gift off the count of the segment the wheel landed on (and counts it as given).
- * Safe when two spins happen at once: the row is only written if nobody changed it since it was
- * read, otherwise it is read again. False when that gift ran out in the meantime.
+ * Saves a spin that landed on `product`: takes one off that gift's count and, with `winner`, puts
+ * the winner on the list (the returned ticket is their pickup number). One step in the database
+ * (supabase_spin_take_gift.sql), so spins arriving together wait for each other instead of
+ * colliding. False when that gift ran out or the dashboard changed the wheel meanwhile: draw again.
+ * `force` gives the gift even at a count of 0 (a gift code made for that exact gift).
  */
+export async function takeSpinGift(
+  event: H3Event,
+  product: SpinWheelProduct,
+  options: { force?: boolean; winner?: Omit<SpinWinner, 'id'> } = {},
+): Promise<{ ticket: string } | false> {
+  const client = serverSupabaseServiceRole(event)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ticket = options.winner ? generateSpinCode(6) : null
+    const { data, error } = await client.rpc('spin_take_gift', {
+      p_segment: product.segmentIndex,
+      p_product: product.productId,
+      p_force: !!options.force,
+      p_winner: options.winner ?? null,
+      p_ticket: ticket,
+    })
+    if (error) {
+      // The SQL file hasn't been run yet: save it the old way.
+      if (error.code === 'PGRST202' || error.message?.includes('spin_take_gift')) return takeSpinGiftOldWay(event, product, options)
+      throw createError({ statusCode: 500, statusMessage: error.message })
+    }
+    const result = data as { ok: boolean; ticket?: string; reason?: string }
+    if (result.ok) return { ticket: result.ticket ?? '' }
+    // That pickup number is taken already (very rare): try another.
+    if (result.reason !== 'ticket') return false
+  }
+  throw createError({ statusCode: 503, statusMessage: 'The wheel is busy, try again' })
+}
+
+/** Takes one gift off the count, for the shop wheel (no winners list entry). */
 export async function useUpGift(event: H3Event, product: SpinWheelProduct) {
+  return !!(await takeSpinGift(event, product))
+}
+
+async function takeSpinGiftOldWay(event: H3Event, product: SpinWheelProduct, options: { force?: boolean; winner?: Omit<SpinWinner, 'id'> }) {
+  if (!(await useUpGiftOldWay(event, product)) && !options.force) return false
+  const ticket = options.winner ? await addSiteWinnerSafely(event, options.winner) : ''
+  return { ticket }
+}
+
+/**
+ * The old way, before supabase_spin_take_gift.sql: the row is only written if nobody changed it
+ * since it was read, otherwise it is read again. False when that gift ran out in the meantime.
+ */
+async function useUpGiftOldWay(event: H3Event, product: SpinWheelProduct) {
   const client = serverSupabaseServiceRole(event)
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data, error } = await client.from('spin_wheel').select('segments, updated_at').eq('id', 1).single()

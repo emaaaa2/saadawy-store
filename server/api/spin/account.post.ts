@@ -42,26 +42,36 @@ export default defineEventHandler(async (event) => {
     rowId = row.id
   }
 
-  // 2. Draw, and take the gift off its count (draw again if someone took the last one meanwhile).
-  let products2 = products
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) products2 = await getOpenWheelProducts(event)
-    const index = pickSegment(products2, null, account.isNew)
-    if (index < 0) break
-    const product = products2[index]!
-    if (!(await useUpGift(event, product))) continue
-
-    const { error } = await client
-      .from('spin_codes')
-      .update({ prize_product_id: product.productId, prize_name: product.name })
-      .eq('id', rowId)
-    if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    // On the winners list, with the number they show at the branch.
-    const ticket = await addSiteWinnerSafely(event, { codeId: rowId!, name: account.name || account.email || '—', product })
-    return { alreadySpun: false, prize: spinPrize(products2, index), ticket, wonAt: new Date().toISOString(), received: false }
+  // 2. Draw, take the gift off its count and put them on the winners list, with the number they
+  // show at the branch (draw again if someone took the last one meanwhile).
+  let won: { list: SpinWheelProduct[]; index: number; ticket: string } | null = null
+  try {
+    let list = products
+    for (let attempt = 0; attempt < 4 && !won; attempt++) {
+      if (attempt) list = await getOpenWheelProducts(event)
+      const index = pickSegment(list, null, account.isNew)
+      if (index < 0) break
+      const taken = await takeSpinGift(event, list[index]!, {
+        winner: siteWinner({ codeId: rowId!, name: account.name || account.email || '—', product: list[index]! }),
+      })
+      if (taken) won = { list, index, ticket: taken.ticket }
+    }
+  } catch (err) {
+    // Nothing was won: give the spin back so they can try again right away.
+    await releaseSpin(event, rowId!, claimedAt)
+    throw err
+  }
+  // Every gift ran out: give the spin back so they can try when new gifts are added.
+  if (!won) {
+    await releaseSpin(event, rowId!, claimedAt)
+    throw customerError(409, 'spinAllGone', 'All the gifts have run out')
   }
 
-  // Every gift ran out: give the spin back so they can try when new gifts are added.
-  await client.from('spin_codes').update({ spun_at: null }).eq('id', rowId)
-  throw customerError(409, 'spinAllGone', 'All the gifts have run out')
+  const product = won.list[won.index]!
+  const { error } = await client
+    .from('spin_codes')
+    .update({ prize_product_id: product.productId, prize_name: product.name })
+    .eq('id', rowId!)
+  if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  return { alreadySpun: false, prize: spinPrize(won.list, won.index), ticket: won.ticket, wonAt: new Date().toISOString(), received: false }
 })

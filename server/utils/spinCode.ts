@@ -30,3 +30,18 @@ export function spinPrize(products: SpinWheelProduct[], index: number, fallbackN
     slug: product?.slug || '',
   }
 }
+
+/**
+ * Gives a spin back when nothing was won (every gift ran out, or saving failed), so the customer
+ * can spin again. Only if it is still this spin's claim and no prize was saved on it.
+ */
+export async function releaseSpin(event: H3Event, rowId: string, claimedAt: string) {
+  const { error } = await serverSupabaseServiceRole(event)
+    .from('spin_codes')
+    .update({ spun_at: null })
+    .eq('id', rowId)
+    .eq('spun_at', claimedAt)
+    .is('prize_product_id', null)
+    .is('prize_name', null)
+  if (error) console.error('[spin] could not give the spin back', error.message)
+}

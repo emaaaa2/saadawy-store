@@ -106,11 +106,26 @@ export function mergeWinnerEdits(saved: SpinWinner[], edited: SpinWinner[], know
   return result
 }
 
-/** Adds a website win to the top of the list and returns its pickup number. */
-export async function addSiteWinner(
-  event: H3Event,
-  win: { codeId: string; name: string; product: { productId: string; name: string; nameEn: string } },
-) {
+/** A website win as it goes on the list (its id, the pickup number, is added when it's saved). */
+export function siteWinner(win: { codeId: string; name: string; product: { productId: string; name: string; nameEn: string } }): Omit<SpinWinner, 'id'> {
+  return {
+    name: text(win.name, SPIN_WINNER_NAME_LIMIT) || '—',
+    prize: text(win.product.name, 120),
+    prizeEn: text(win.product.nameEn, 120),
+    productId: win.product.productId,
+    received: false,
+    hidden: false,
+    source: 'site',
+    at: new Date().toISOString(),
+    codeId: win.codeId,
+  }
+}
+
+/**
+ * Adds a website win to the top of the list and returns its pickup number. Only used until
+ * supabase_spin_take_gift.sql is run; after that takeSpinGift (spinWheel.ts) does it in one step.
+ */
+export async function addSiteWinner(event: H3Event, win: Omit<SpinWinner, 'id'>) {
   let ticket = ''
   await changeSpinWinners(event, (list) => {
     // A spin the dashboard gave back replaces the earlier win that wasn't picked up.
@@ -118,18 +133,7 @@ export async function addSiteWinner(
     const taken = new Set(rest.map((w) => w.id.toUpperCase()))
     do ticket = generateSpinCode(6)
     while (taken.has(ticket))
-    return [{
-      id: ticket,
-      name: win.name,
-      prize: win.product.name,
-      prizeEn: win.product.nameEn,
-      productId: win.product.productId,
-      received: false,
-      hidden: false,
-      source: 'site',
-      at: new Date().toISOString(),
-      codeId: win.codeId,
-    }, ...rest]
+    return [{ ...win, id: ticket }, ...rest]
   })
   return ticket
 }
