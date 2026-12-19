@@ -1,5 +1,6 @@
 // Product cards, product page, quick view and product reviews.
 export default {
+  adminEdit: 'عدّل المنتج',
   badges: {
     bestSeller: 'الأكثر مبيعًا',
     new: 'جديد',

@@ -112,6 +112,15 @@
       </div>
 
       <div>
+        <!-- Staff who can edit products jump straight to this product in the dashboard. -->
+        <NuxtLink
+          v-if="canEditProducts"
+          :to="`/admin/products/${product.id}`"
+          class="mb-3 inline-flex items-center gap-1.5 rounded-full bg-olive text-beige px-4 py-1.5 text-sm font-semibold hover:bg-gold hover:text-olive transition"
+        >
+          <Icon name="mdi:pencil-outline" class="text-base" />
+          {{ $t('product.adminEdit') }}
+        </NuxtLink>
         <p class="text-sm text-gold font-semibold uppercase tracking-wide mb-2">
           {{ categoryName(product.category) }}
         </p>
@@ -306,6 +315,13 @@ const failedImages = reactive(new Set())
 
 const { data, pending } = await useFetch(`/api/products/${route.params.slug}`)
 const product = computed(() => data.value?.product ?? null)
+
+// Asked in the browser only (the page is the same for everyone when it's rendered).
+const user = useSupabaseUser()
+const { can, check: checkAdmin } = useAdminAccess()
+const canEditProducts = computed(() => can('products'))
+onMounted(checkAdmin)
+watch(user, () => checkAdmin())
 
 const badgeKeys = { 'Best Seller': 'bestSeller', New: 'new', Sale: 'sale' }
 const badgeLabel = (badge) => (badgeKeys[badge] ? t(`product.badges.${badgeKeys[badge]}`) : badge)
