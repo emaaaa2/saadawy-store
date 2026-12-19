@@ -30,8 +30,17 @@ export function translatePlural(key: string, count: number, params?: Params): st
 /** Same as useLang().categoryName, for plain helper functions outside components. */
 export function categoryTitle(value: string): string {
   const nuxtApp = tryUseNuxtApp()
-  const custom = nuxtApp?.runWithContext(() => useStoreSettings().value.categories?.[value as StoreCategory])
-  return (currentLang() === 'ar' ? custom?.nameAr : custom?.nameEn) || translate(`categories.${value}`)
+  const custom = nuxtApp?.runWithContext(() => useStoreSettings().value.categories?.[value])
+  return pickCategoryName(value, custom, currentLang() === 'ar', translate)
+}
+
+// The dashboard's name in this language; else a built-in category's default name
+// (i18n/locales/*/categories.ts), and an added one its name in the other language or its address word.
+function pickCategoryName(value: string, custom: CategoryCustomization | undefined, ar: boolean, tr: (key: string) => string) {
+  const own = ar ? custom?.nameAr : custom?.nameEn
+  if (own) return own
+  if (isBuiltInCategory(value)) return tr(`categories.${value}`)
+  return (ar ? custom?.nameEn : custom?.nameAr) || value.replace(/-/g, ' ')
 }
 
 export function useLang() {
@@ -97,8 +106,8 @@ export function useLang() {
   /** The name given in Dashboard → Categories for this language, else the default one. */
   const categoryName = (value: string | null | undefined) => {
     if (!value) return ''
-    const custom = storeSettings.value.categories?.[value as StoreCategory]
-    return (isAr.value ? custom?.nameAr : custom?.nameEn) || t(`categories.${value}`)
+    const custom = storeSettings.value.categories?.[value]
+    return pickCategoryName(value, custom, isAr.value, t)
   }
   // A type added in the dashboard may have only one of the two names.
   const subcategoryLabel = (sub: { label?: string; labelAr?: string } | null | undefined) =>

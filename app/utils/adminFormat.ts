@@ -40,12 +40,16 @@ export function plural(count: number, word: string) {
   return translatePlural(`admin.counts.${word}`, count, { count: count.toLocaleString('en-US') })
 }
 
-export const PRODUCT_CATEGORIES = ['skincare', 'makeup', 'haircare', 'perfume', 'bags', 'kitchen', 'hijab', 'accessories', 'uncategorized']
-  .map((value) => ({ value, get label() { return categoryTitle(value) } }))
+/** Every category a product can be in (the dashboard's list, hidden ones too, then "uncategorized"). */
+export function productCategoryOptions() {
+  const settings = tryUseNuxtApp()?.runWithContext(() => useStoreSettings().value)
+  return [...categoryListOf(settings).map((c) => c.slug), 'uncategorized']
+    .map((value) => ({ value, label: categoryTitle(value) }))
+}
 
 export function categoryLabel(value: string | null | undefined) {
   if (!value) return '—'
-  return PRODUCT_CATEGORIES.some((c) => c.value === value) ? categoryTitle(value) : value
+  return productCategoryOptions().some((c) => c.value === value) ? categoryTitle(value) : value
 }
 
 export function formatMoney(value: number | null | undefined) {

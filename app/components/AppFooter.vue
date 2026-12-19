@@ -114,7 +114,8 @@ const email = ref("");
 const isSubscribing = ref(false);
 const toast = useToastStore();
 const { t, categoryName } = useLang();
-const shopCategories = ["skincare", "makeup", "haircare", "perfume", "bags", "kitchen", "hijab"];
+const storeCategories = useStoreCategories();
+const shopCategories = computed(() => storeCategories.value.map((cat) => cat.slug));
 
 async function handleSubscribe() {
   isSubscribing.value = true;

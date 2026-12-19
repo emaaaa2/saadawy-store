@@ -5,7 +5,8 @@ export default defineEventHandler(async (event) => {
 
   const upload = await readImageUpload(event)
   const slug = upload.field('slug')
-  if (!STORE_CATEGORIES.some((category) => category.slug === slug)) {
+  // A category added on the page and not saved yet can get its photo too.
+  if (!CATEGORY_SLUG_PATTERN.test(slug ?? '')) {
     throw createError({ statusCode: 400, statusMessage: 'Unknown category' })
   }
 

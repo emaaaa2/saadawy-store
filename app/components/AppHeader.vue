@@ -338,7 +338,8 @@ const searchInputEl = ref(null);
 let debounceTimer = null;
 
 const subcategoriesOf = useSubcategories();
-const navCategories = computed(() => ["skincare", "perfume", "makeup", "haircare", "bags", "kitchen", "hijab", "accessories"].map((slug) => ({
+const storeCategories = useStoreCategories();
+const navCategories = computed(() => storeCategories.value.map(({ slug }) => ({
   slug,
   subcategories: subcategoriesOf(slug),
 })));

@@ -88,6 +88,12 @@ const route = useRoute()
 const { t, categoryName, subcategoryLabel } = useLang()
 
 const categorySlug = computed(() => route.params.slug)
+
+// A category hidden in Dashboard → الأقسام has no page on the store.
+const storeSettings = useStoreSettings()
+if (categoryListOf(storeSettings.value).some((c) => c.slug === categorySlug.value && c.hidden)) {
+  throw createError({ statusCode: 404, statusMessage: 'Category not found', fatal: true })
+}
 const title = computed(() => {
   const name = categoryName(categorySlug.value)
   // Unknown categories fall back to the slug from the address.

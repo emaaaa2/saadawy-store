@@ -23,6 +23,60 @@ export const STORE_CATEGORIES = [
 
 export type StoreCategory = (typeof STORE_CATEGORIES)[number]['slug']
 
+// The main categories as the store shows them: the built-in ones above plus any added in
+// Dashboard → الأقسام, in the order set there. A hidden one is left out of the menus, the home page
+// and its own page; its products stay as they are.
+export interface CategoryEntry { slug: string; hidden: boolean }
+export const CATEGORY_SLUG_PATTERN = /^[a-z0-9-]{2,40}$/
+export const MAX_CATEGORIES = 30
+const BUILT_IN_ICONS: Record<string, string> = Object.fromEntries(STORE_CATEGORIES.map((c) => [c.slug, c.icon]))
+const BUILT_IN_IMAGES: Record<string, string> = Object.fromEntries(STORE_CATEGORIES.map((c) => [c.slug, c.image]))
+const DEFAULT_ORDER = ['skincare', 'perfume', 'makeup', 'haircare', 'bags', 'kitchen', 'hijab', 'accessories']
+export const isBuiltInCategory = (slug: string) => slug in BUILT_IN_ICONS
+
+/** Every category in the store's order, hidden ones included: { slug, icon, image (default photo), builtIn, hidden }. */
+export function categoryListOf(settings: { categoryList?: CategoryEntry[] } | null | undefined) {
+  const saved = settings?.categoryList ?? []
+  const seen = new Set<string>()
+  const list: CategoryEntry[] = []
+  for (const entry of saved) {
+    if (seen.has(entry.slug)) continue
+    seen.add(entry.slug)
+    list.push(entry)
+  }
+  // A built-in category the saved list doesn't have yet goes at the end, shown (before anything is
+  // saved: the order the menu always had).
+  for (const slug of DEFAULT_ORDER) if (!seen.has(slug)) list.push({ slug, hidden: false })
+  return list.map(({ slug, hidden }) => ({
+    slug,
+    hidden,
+    builtIn: isBuiltInCategory(slug),
+    icon: BUILT_IN_ICONS[slug] ?? 'mdi:shape-outline',
+    image: BUILT_IN_IMAGES[slug] ?? '',
+  }))
+}
+
+/** The categories the store shows, in order. */
+export function visibleCategoriesOf(settings: { categoryList?: CategoryEntry[] } | null | undefined) {
+  return categoryListOf(settings).filter((c) => !c.hidden)
+}
+
+/** A saved list: valid unique slugs, at most MAX_CATEGORIES. */
+export function sanitizeCategoryList(input: unknown): CategoryEntry[] {
+  if (!Array.isArray(input)) return []
+  const seen = new Set<string>()
+  const result: CategoryEntry[] = []
+  for (const item of input) {
+    const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+    const slug = typeof v.slug === 'string' ? v.slug : ''
+    if (!CATEGORY_SLUG_PATTERN.test(slug) || slug === 'uncategorized' || seen.has(slug)) continue
+    seen.add(slug)
+    result.push({ slug, hidden: v.hidden === true })
+    if (result.length >= MAX_CATEGORIES) break
+  }
+  return result
+}
+
 /** What the dashboard changed for a category; an empty field keeps the default name or photo. */
 export interface CategoryCustomization {
   nameAr: string
@@ -66,9 +120,11 @@ export interface StoreSettings {
   welcomeCouponCode: string
   welcomeMessage: string
   welcomeMessageAr: string
-  categories: Partial<Record<StoreCategory, CategoryCustomization>>
+  categories: Partial<Record<string, CategoryCustomization>>
   // A category's types as edited in the dashboard; a category not in here uses DEFAULT_SUBCATEGORIES.
-  subcategories: Partial<Record<StoreCategory, Subcategory[]>>
+  subcategories: Partial<Record<string, Subcategory[]>>
+  // The main categories' order, which are hidden, and the ones added in the dashboard (categoryListOf).
+  categoryList: CategoryEntry[]
 }
 
 export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
@@ -102,6 +158,7 @@ export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
   welcomeMessageAr: 'استمتع بخصم 10% على أول طلب — استخدم الكود ده عند الدفع.',
   categories: {},
   subcategories: {},
+  categoryList: [],
 }
 
 // Texts shown on the store in both languages: which field holds each language.
@@ -154,6 +211,8 @@ export function sanitizeStoreSettings(input: unknown): StoreSettings {
       result.categories = sanitizeCategories(value)
     } else if (key === 'subcategories') {
       result.subcategories = sanitizeSubcategories(value)
+    } else if (key === 'categoryList') {
+      result.categoryList = sanitizeCategoryList(value)
     } else if (key === 'welcomePopupEnabled') {
       if (typeof value === 'boolean') result.welcomePopupEnabled = value
     } else if (key === 'winnersPublic') {
@@ -178,7 +237,7 @@ export function sanitizeCategories(input: unknown): StoreSettings['categories'] 
   const text = (value: unknown, limit: number) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
   const result: StoreSettings['categories'] = {}
 
-  for (const { slug } of STORE_CATEGORIES) {
+  for (const slug of Object.keys(source).filter((key) => CATEGORY_SLUG_PATTERN.test(key)).slice(0, MAX_CATEGORIES * 2)) {
     const entry = (source[slug] && typeof source[slug] === 'object' ? source[slug] : {}) as Record<string, unknown>
     const image = text(entry.image, 500)
     const customization: CategoryCustomization = {
@@ -197,7 +256,7 @@ export function sanitizeSubcategories(input: unknown): StoreSettings['subcategor
   const text = (value: unknown) => (typeof value === 'string' ? value.trim().slice(0, SUBCATEGORY_NAME_LIMIT) : '')
   const result: StoreSettings['subcategories'] = {}
 
-  for (const { slug } of STORE_CATEGORIES) {
+  for (const slug of Object.keys(source).filter((key) => CATEGORY_SLUG_PATTERN.test(key)).slice(0, MAX_CATEGORIES * 2)) {
     const list = source[slug]
     if (!Array.isArray(list)) continue
     const seen = new Set<string>()

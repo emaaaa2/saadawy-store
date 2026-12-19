@@ -44,12 +44,9 @@
 
 <script setup>
 const { categoryName } = useLang()
-const storeSettings = useStoreSettings()
 
-// A photo uploaded in Dashboard → Categories replaces the default one.
-const categories = computed(() =>
-  STORE_CATEGORIES.map((cat) => ({ ...cat, image: storeSettings.value.categories?.[cat.slug]?.image || cat.image }))
-)
+// In the dashboard's order, with the photos uploaded there (useStoreCategories).
+const categories = useStoreCategories()
 
 const isDesktop = ref(false);
 const failedImages = reactive(new Set());

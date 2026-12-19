@@ -1,22 +1,43 @@
 import type { H3Event } from 'h3'
 import { serverSupabaseServiceRole } from '#supabase/server'
 
-// Saves the categories' names and photos and their types (subcategories), kept in store_settings
-// next to the other settings. Body: { categories, subcategories: { makeup: [{ value?, label, labelAr }], … } }.
+// Saves the categories' names and photos, their order, which are hidden, new ones, and their types
+// (subcategories), kept in store_settings next to the other settings.
+// Body: { categories, categoryList: [{ slug, hidden }], subcategories: { makeup: [{ value?, label, labelAr }], … },
+//         moves: [{ from, to, value }] }.
 // A type without a value is new and gets one here; a type left out is removed, and its products
-// stay in their category without a type.
+// stay in their category without a type. A move takes a type and its products to another category.
+// A category added on the page and then left out of the list is deleted (only one with no products).
 export default defineEventHandler(async (event) => {
   const access = await requireAdmin(event, 'products')
   const body = (await readBody(event)) ?? {}
   const before = await getStoreSettings(event, { fresh: true })
 
-  const categories = body.categories && typeof body.categories === 'object' ? sanitizeCategories(body.categories) : before.categories
-  const subcategories = body.subcategories && typeof body.subcategories === 'object'
-    ? { ...before.subcategories, ...sanitizeSubcategories(withValues(body.subcategories)) }
-    : before.subcategories
-  const after = { ...before, categories, subcategories }
-
   const client = serverSupabaseServiceRole(event)
+  const categoryList = Array.isArray(body.categoryList) ? sanitizeCategoryList(body.categoryList) : before.categoryList
+  const known = new Set(categoryListOf({ categoryList }).map((c) => c.slug))
+
+  // A category that's going away must be empty: its products would be left in a category the store doesn't have.
+  const dropped = categoryListOf(before).map((c) => c.slug).filter((slug) => !known.has(slug))
+  if (dropped.length) {
+    const { count, error: countError } = await client.from('products').select('id', { count: 'exact', head: true }).in('category', dropped)
+    if (countError) throw internalError(countError)
+    if (count) throw adminError(400, 'categoryNotEmpty', 'Move or hide a category that still has products instead of deleting it')
+  }
+
+  const onlyKnown = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([slug]) => known.has(slug))) as Record<string, T>
+  const categories = onlyKnown(body.categories && typeof body.categories === 'object' ? sanitizeCategories(body.categories) : before.categories)
+  const subcategories = onlyKnown(body.subcategories && typeof body.subcategories === 'object'
+    ? { ...before.subcategories, ...sanitizeSubcategories(withValues(body.subcategories)) }
+    : before.subcategories)
+  const after = { ...before, categories, subcategories, categoryList }
+
+  // Moves: [{ from, to, value }] for types that went to another category on the page.
+  const moves = (Array.isArray(body.moves) ? body.moves : [])
+    .map((m: Record<string, unknown>) => ({ from: String(m?.from ?? ''), to: String(m?.to ?? ''), value: String(m?.value ?? '') }))
+    .filter((m: { from: string; to: string; value: string }) => known.has(m.to) && m.from !== m.to && /^[a-z0-9-]{1,40}$/.test(m.value)
+      && subcategoriesFor(after, m.to).some((s) => s.value === m.value))
+
   const updatedAt = new Date().toISOString()
   const { error } = await client.from('store_settings').upsert({ id: 1, data: after, updated_at: updatedAt })
   forgetStoreSettings()
@@ -28,9 +49,18 @@ export default defineEventHandler(async (event) => {
       : createError({ statusCode: 500, statusMessage: error.message })
   }
 
+  // Products of a moved type go with it (before the clean-up below, which would otherwise clear them).
+  let moved = 0
+  for (const m of moves) {
+    const { data, error: moveError } = await client.from('products').update({ category: m.to }).eq('category', m.from).eq('subcategory', m.value).select('id')
+    if (moveError) throw internalError(moveError)
+    moved += data?.length ?? 0
+    await logActivity(event, access.email, 'category.update', m.to, { changes: { subcategory_moved: { from: m.from, to: m.to, value: m.value, products: data?.length ?? 0 } } })
+  }
+
   // Products of a removed type stay in their category, without a type.
   let cleared = 0
-  for (const { slug } of STORE_CATEGORIES) {
+  for (const { slug } of categoryListOf(before)) {
     const kept = new Set(subcategoriesFor(after, slug).map((s) => s.value))
     const removed = subcategoriesFor(before, slug).map((s) => s.value).filter((value) => !kept.has(value))
     if (!removed.length) continue
@@ -41,21 +71,28 @@ export default defineEventHandler(async (event) => {
 
   // One log entry per category that changed (name, photo or types).
   const names = (list: Subcategory[]) => list.map((s) => s.labelAr || s.label).join('، ') || null
-  const columns = (settings: StoreSettings, slug: StoreCategory) => {
+  const columns = (settings: StoreSettings, slug: string) => {
     const c = settings.categories[slug]
     return { name: c?.nameAr || null, name_en: c?.nameEn || null, photo: c?.image || null, subcategories: names(subcategoriesFor(settings, slug)) }
   }
-  for (const { slug } of STORE_CATEGORIES) {
-    const changes = changedColumns(columns(before, slug), columns(after, slug))
+  const place = (settings: StoreSettings, slug: string) => {
+    const index = categoryListOf(settings).findIndex((c) => c.slug === slug)
+    return index < 0 ? null : { position: index + 1, hidden: categoryListOf(settings)[index]!.hidden }
+  }
+  for (const slug of new Set([...categoryListOf(before), ...categoryListOf(after)].map((c) => c.slug))) {
+    const changes = changedColumns({ ...columns(before, slug), ...place(before, slug) }, { ...columns(after, slug), ...place(after, slug) })
     if (Object.keys(changes).length) await logActivity(event, access.email, 'category.update', slug, { changes })
   }
 
   await removeUnusedCategoryImages(event, categories)
   return {
     categories,
+    categoryList: categoryListOf(after).map(({ slug, hidden }) => ({ slug, hidden })),
     subcategories: allSubcategories(after),
     subcategoryCounts: await getSubcategoryCounts(event),
+    categoryCounts: await getCategoryCounts(event),
     cleared,
+    moved,
     updatedAt,
   }
 })

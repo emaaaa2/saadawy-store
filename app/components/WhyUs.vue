@@ -27,13 +27,13 @@
             <h3 class="text-lg md:text-phi-h3 font-bold leading-tight text-balance">{{ $t('home.whyUs.variety.title') }}</h3>
             <p class="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span dir="ltr" class="text-5xl md:text-6xl font-bold text-gold leading-none">{{ PRODUCTS }}</span>
-              <span class="text-sm md:text-base text-beige/85">{{ $t('home.whyUs.variety.count', { count: STORE_CATEGORIES.length }) }}</span>
+              <span class="text-sm md:text-base text-beige/85">{{ $t('home.whyUs.variety.count', { count: storeCategories.length }) }}</span>
             </p>
             <p class="mt-3 text-sm text-beige/75 leading-relaxed max-w-md">{{ $t('home.whyUs.variety.text') }}</p>
 
             <div class="mt-auto pt-6 flex flex-wrap gap-2">
               <NuxtLink
-                v-for="cat in STORE_CATEGORIES"
+                v-for="cat in storeCategories"
                 :key="cat.slug"
                 :to="`/category/${cat.slug}`"
                 class="inline-flex items-center gap-1.5 rounded-full border border-beige/20 bg-beige/10 px-3 py-1.5 text-xs md:text-sm text-beige hover:bg-gold hover:border-gold hover:text-olive transition"
@@ -107,6 +107,7 @@
 </template>
 
 <script setup>
+const storeCategories = useStoreCategories()
 const props = defineProps({
   // The home page's /api/home data (newest products overall and per category).
   shelves: { type: Object, default: null },

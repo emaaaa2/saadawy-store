@@ -72,7 +72,8 @@
 
 <script setup>
 const { t, categoryName } = useLang()
-const categories = ['skincare', 'perfume', 'makeup', 'haircare', 'bags', 'kitchen', 'hijab']
+const storeCategories = useStoreCategories()
+const categories = computed(() => storeCategories.value.map((cat) => cat.slug))
 
 useSeoMeta({
   title: () => t('listing.bestSellers.title'),

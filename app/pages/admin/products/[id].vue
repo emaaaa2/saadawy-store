@@ -380,7 +380,7 @@
               <label for="product-category" class="adm-label">{{ $t('admin.editor.category') }}</label>
               <select id="product-category" v-model="form.category" required class="adm-input">
                 <option value="" disabled>{{ $t('admin.editor.chooseCategory') }}</option>
-                <option v-for="c in PRODUCT_CATEGORIES" :key="c.value" :value="c.value">{{ c.label }}</option>
+                <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
               </select>
             </div>
             <div v-if="subcategoryOptions.length">
@@ -416,6 +416,8 @@ const router = useRouter()
 const toast = useToastStore()
 const { confirm } = useAdminConfirm()
 const { t, tc, isAr, subcategoryLabel } = useLang()
+// The categories set in Dashboard → الأقسام (hidden ones too).
+const categoryOptions = computed(() => productCategoryOptions())
 const isNew = computed(() => route.params.id === 'new')
 const isSubmitting = ref(false)
 const uploadingCount = ref(0)

@@ -45,10 +45,11 @@ useSeoMeta({
 })
 
 // Same numbers as the home page's "Why customers love Saadawy" section (WhyUs.vue).
-const statNumbers = ['5000+', '4000+', String(STORE_CATEGORIES.length), null]
+const storeCategories = useStoreCategories()
+const statNumbers = computed(() => ['5000+', '4000+', String(storeCategories.value.length), null])
 const stats = computed(() =>
   tm('home.whyUs.stats').map((stat, index) => ({
-    number: statNumbers[index] ?? t('home.whyUs.daily'),
+    number: statNumbers.value[index] ?? t('home.whyUs.daily'),
     label: stat.label,
   }))
 )

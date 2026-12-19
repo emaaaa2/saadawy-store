@@ -4,7 +4,6 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 // per section. One request for the whole page, cached for a few minutes so a busy day (ads) doesn't hit
 // the database on every visit; dashboard changes show up here within that time. Only products the store
 // shows (with a photo, see storeVisibility.ts) and that are in stock.
-const SECTIONS = ['makeup', 'skincare', 'perfume', 'haircare', 'kitchen', 'bags', 'accessories', 'hijab']
 const PER_SHELF = 12
 const MIN_SHELF = 4 // a section with fewer products gets no row
 const FIELDS = 'id, sku, slug, name, name_en, brand, price, sale_price, image, images, badge, stock, category, subcategory, created_at'
@@ -15,6 +14,8 @@ const WITH_VARIANTS = `${FIELDS}, has_variants`
 
 export default defineCachedEventHandler(async (event) => {
   const client = serverSupabaseServiceRole(event)
+  // One row per category the store shows, in the order set in Dashboard → الأقسام.
+  const SECTIONS = visibleCategoriesOf(await getStoreSettings(event)).map((c) => c.slug)
   const load = (fields: string) => {
     const shelf = () => client.from('products').select(fields).or(SHOWN_IN_STORE).gt('stock', 0).order('created_at', { ascending: false })
     return Promise.all([

@@ -114,7 +114,7 @@
         </div>
         <select id="products-category" v-model="category" class="adm-input w-auto" :aria-label="$t('admin.products.table.category')">
           <option value="all">{{ $t('admin.products.allCategories') }}</option>
-          <option v-for="c in PRODUCT_CATEGORIES" :key="c.value" :value="c.value">{{ c.label }}</option>
+          <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
         </select>
         <select id="products-stock" v-model="stockFilter" class="adm-input w-auto" :aria-label="$t('admin.products.table.stock')">
           <option value="">{{ $t('admin.products.anyStock') }}</option>
@@ -139,7 +139,7 @@
         <span class="text-sm font-medium text-stone-800 me-1">{{ $t('admin.common.selected', { count: selectedIds.length }) }}</span>
         <select id="bulk-category" v-model="bulkCategory" class="adm-input h-8 text-xs w-auto">
           <option value="" disabled>{{ $t('admin.products.moveTo') }}</option>
-          <option v-for="c in PRODUCT_CATEGORIES" :key="c.value" :value="c.value">{{ c.label }}</option>
+          <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
         </select>
         <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" :disabled="!bulkCategory || isBulkBusy" @click="bulkUpdateCategory">
           {{ $t('admin.common.apply') }}
@@ -297,6 +297,8 @@ definePageMeta({
   adminPermission: 'products',
 })
 const { t, tc, productName, variantName } = useLang()
+// The categories set in Dashboard → الأقسام (hidden ones too), for the filter and bulk edit.
+const categoryOptions = computed(() => productCategoryOptions())
 useSeoMeta({ title: () => t('admin.products.metaTitle'), robots: 'noindex' })
 
 const route = useRoute()

@@ -9,13 +9,6 @@ const STATIC_PAGES = [
   'returns',
   'privacy',
   'terms',
-  'category/skincare',
-  'category/makeup',
-  'category/haircare',
-  'category/perfume',
-  'category/bags',
-  'category/kitchen',
-  'category/hijab'
 ]
 
 export default defineEventHandler(async (event) => {
@@ -23,6 +16,8 @@ export default defineEventHandler(async (event) => {
   const siteUrl = (config.public.siteUrl as string || 'https://saadawy-store.vercel.app').replace(/\/$/, '')
 
   const client = serverSupabaseServiceRole(event)
+  // The categories the store shows (Dashboard → الأقسام).
+  const categoryPages = visibleCategoriesOf(await getStoreSettings(event)).map((c) => `category/${c.slug}`)
 
   const products: { slug: string; created_at: string }[] = []
   const batchSize = 1000
@@ -45,7 +40,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const urls = [
-    ...STATIC_PAGES.map((path) => ({
+    ...[...STATIC_PAGES, ...categoryPages].map((path) => ({
       loc: `${siteUrl}/${path}`,
       priority: path === '' ? '1.0' : '0.7'
     })),
