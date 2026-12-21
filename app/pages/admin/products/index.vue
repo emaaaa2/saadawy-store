@@ -116,11 +116,14 @@
           <option value="all">{{ $t('admin.products.allCategories') }}</option>
           <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
         </select>
-        <select v-if="filterSubcategories.length" id="products-subcategory" v-model="subcategory" class="adm-input w-auto" :aria-label="$t('admin.editor.subcategory')">
-          <option value="">{{ $t('admin.products.allSubcategories') }}</option>
-          <option v-for="s in filterSubcategories" :key="s.value" :value="s.value">{{ subcategoryLabel(s) }}</option>
-          <option value="none">{{ $t('admin.products.noSubcategory') }}</option>
-        </select>
+        <AdminSubcategorySelect
+          id="products-subcategory"
+          :category="category === 'all' ? '' : category"
+          :subcategory="subcategory"
+          :empty-label="$t('admin.products.allSubcategories')"
+          :none-label="$t('admin.products.noSubcategory')"
+          @pick="pickFilterSubcategory"
+        />
         <select id="products-stock" v-model="stockFilter" class="adm-input w-auto" :aria-label="$t('admin.products.table.stock')">
           <option value="">{{ $t('admin.products.anyStock') }}</option>
           <option value="low">{{ $t('admin.products.lowStock', { limit: LOW_STOCK_LIMIT }) }}</option>
@@ -146,16 +149,14 @@
           <option value="" disabled>{{ $t('admin.products.moveTo') }}</option>
           <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
         </select>
-        <select
-          v-if="bulkSubcategories.length"
+        <AdminSubcategorySelect
           id="bulk-subcategory"
-          v-model="bulkSubcategory"
-          class="adm-input h-8 text-xs w-auto"
-          :aria-label="$t('admin.editor.subcategory')"
-        >
-          <option value="">{{ $t('admin.products.noSubcategory') }}</option>
-          <option v-for="s in bulkSubcategories" :key="s.value" :value="s.value">{{ subcategoryLabel(s) }}</option>
-        </select>
+          class="h-8 text-xs"
+          :category="bulkCategory"
+          :subcategory="bulkSubcategory"
+          :empty-label="bulkCategory ? $t('admin.products.noSubcategory') : $t('admin.products.moveToSubcategory')"
+          @pick="pickBulkSubcategory"
+        />
         <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" :disabled="!bulkCategory || isBulkBusy" @click="bulkUpdateCategory">
           {{ $t('admin.common.apply') }}
         </button>
@@ -340,6 +341,10 @@ if (route.query.subcategory === 'none' || filterSubcategories.value.some((s) => 
 }
 // Reset in the same tick (sync), so the list is asked for once, not first with the old type.
 watch(category, () => { subcategory.value = '' }, { flush: 'sync' })
+function pickFilterSubcategory(categorySlug, value) {
+  category.value = categorySlug || 'all'
+  subcategory.value = value
+}
 const stockFilter = ref(['low', 'out', 'in'].includes(route.query.stock) ? route.query.stock : '')
 const photoFilter = ref(['missing', 'has'].includes(route.query.photo) ? route.query.photo : '')
 const defaultSort = () => (stockFilter.value ? 'stock' : 'newest')
@@ -348,8 +353,11 @@ const selectedIds = ref([])
 const bulkCategory = ref('')
 // The types of the category chosen for the move; '' = no type.
 const bulkSubcategory = ref('')
-const bulkSubcategories = computed(() => (bulkCategory.value ? subcategoriesOf(bulkCategory.value) : []))
-watch(bulkCategory, () => { bulkSubcategory.value = '' })
+watch(bulkCategory, () => { bulkSubcategory.value = '' }, { flush: 'sync' })
+function pickBulkSubcategory(categorySlug, value) {
+  bulkCategory.value = categorySlug
+  bulkSubcategory.value = value
+}
 const isBulkBusy = ref(false)
 const fileInput = ref(null)
 const importResult = ref(null)

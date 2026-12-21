@@ -244,6 +244,7 @@ export default {
     moveTo: 'Move to category…',
     noSubcategory: 'No subcategory',
     allSubcategories: 'All subcategories',
+    moveToSubcategory: 'Move to subcategory…',
     loadFailed: 'Couldn\'t load products',
     noneFound: 'No products found',
     tryFilter: 'Try a different search or filter.',

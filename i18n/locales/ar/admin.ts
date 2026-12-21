@@ -244,6 +244,7 @@ export default {
     moveTo: 'انقل لقسم…',
     noSubcategory: 'من غير قسم فرعي',
     allSubcategories: 'كل الأقسام الفرعية',
+    moveToSubcategory: 'انقل لقسم فرعي…',
     loadFailed: 'مقدرناش نحمّل المنتجات',
     noneFound: 'مفيش منتجات',
     tryFilter: 'جرب بحث أو فلتر تاني.',
