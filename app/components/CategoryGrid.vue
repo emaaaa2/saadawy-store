@@ -1,7 +1,7 @@
 <template>
-  <section class="bg-surface px-6 py-8 md:py-phi-4">
+  <section class="bg-surface px-4 md:px-6 py-8 md:py-phi-4">
     <div class="max-w-6xl mx-auto">
-      <div class="text-center mb-6 md:mb-phi-4">
+      <div class="text-center mb-6 md:mb-phi-3">
         <span
           class="inline-block text-sm font-semibold text-gold uppercase tracking-wide mb-3"
         >
@@ -10,30 +10,34 @@
         <h2 class="text-xl md:text-phi-h2 font-bold text-ink">{{ $t('home.categories.title') }}</h2>
       </div>
 
-      <div class="grid grid-cols-4 md:grid-cols-8 gap-3 md:gap-6">
+      <div class="tiles" :style="columns">
         <NuxtLink
           v-for="cat in categories"
           :key="cat.slug"
           :to="`/category/${cat.slug}`"
-          class="group flex flex-col items-center gap-2.5"
+          class="tile group relative block aspect-square md:aspect-[4/5] rounded-xl md:rounded-2xl overflow-hidden bg-olive shadow-sm hover:shadow-lg focus-visible:ring-2 focus-visible:ring-gold transition-shadow duration-300"
         >
-          <div
-            class="relative rounded-xl overflow-hidden bg-tint/40 ring-1 ring-ink/10 shadow-sm group-hover:ring-2 group-hover:ring-gold group-hover:shadow-lg transition-all duration-300"
-            :style="circleStyle"
+          <NuxtImg
+            v-if="cat.image && !failedImages.has(cat.image)"
+            :src="cat.image"
+            alt=""
+            width="280"
+            height="350"
+            fit="cover"
+            loading="lazy"
+            class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            @error="failedImages.add(cat.image)"
+          />
+          <Icon
+            v-else
+            :name="cat.icon"
+            class="absolute inset-x-0 top-[22%] mx-auto text-4xl md:text-5xl text-beige/60"
+          />
+          <!-- Darkens the bottom of the photo so the name can be read on any picture. -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
+          <p
+            class="absolute inset-x-0 bottom-0 p-2 md:p-4 text-xs md:text-base font-bold text-white text-center leading-snug group-hover:text-champagne transition"
           >
-            <img
-              v-if="cat.image && !failedImages.has(cat.image)"
-              :src="cat.image"
-              :alt="categoryName(cat.slug)"
-              class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-              @error="failedImages.add(cat.image)"
-            />
-            <div v-else class="absolute inset-0 flex items-center justify-center">
-              <Icon :name="cat.icon" class="text-3xl text-ink/40 transition-transform duration-300 group-hover:scale-125" />
-            </div>
-          </div>
-
-          <p class="text-xs md:text-base font-medium text-ink text-center leading-tight group-hover:text-gold transition">
             {{ categoryName(cat.slug) }}
           </p>
         </NuxtLink>
@@ -47,25 +51,43 @@ const { categoryName } = useLang()
 
 // In the dashboard's order, with the photos uploaded there (useStoreCategories).
 const categories = useStoreCategories()
-
-const isDesktop = ref(false);
 const failedImages = reactive(new Set());
 
-function updateIsDesktop() {
-  isDesktop.value = window.innerWidth >= 768;
+// How many tiles per row, so the rows come out nearly equal whatever the number of categories
+// (11 → 6 + 5, not 8 + 3). The last row is centered.
+function perRow(max, min) {
+  const count = categories.value.length || 1;
+  return Math.max(min, Math.ceil(count / Math.ceil(count / max)));
 }
-
-onMounted(() => {
-  updateIsDesktop();
-  window.addEventListener("resize", updateIsDesktop);
-});
-
-onUnmounted(() => {
-  window.removeEventListener("resize", updateIsDesktop);
-});
-
-const circleStyle = computed(() => {
-  const size = isDesktop.value ? "7rem" : "4.5rem";
-  return { width: size, height: size };
-});
+const columns = computed(() => ({
+  "--phone": perRow(3, 2),
+  "--tablet": perRow(4, 3),
+  "--computer": perRow(6, 4),
+}));
 </script>
+
+<style scoped>
+.tiles {
+  --cols: var(--phone);
+  --gap: 0.625rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+}
+.tile {
+  /* A hair under the exact share, so rounding never pushes the last tile to the next row. */
+  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.1px);
+}
+@media (min-width: 768px) {
+  .tiles {
+    --cols: var(--tablet);
+    --gap: 1rem;
+  }
+}
+@media (min-width: 1024px) {
+  .tiles {
+    --cols: var(--computer);
+  }
+}
+</style>
