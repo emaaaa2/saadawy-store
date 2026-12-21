@@ -242,6 +242,8 @@ export default {
       price: 'الأعلى سعرًا',
     },
     moveTo: 'انقل لقسم…',
+    noSubcategory: 'من غير قسم فرعي',
+    allSubcategories: 'كل الأقسام الفرعية',
     loadFailed: 'مقدرناش نحمّل المنتجات',
     noneFound: 'مفيش منتجات',
     tryFilter: 'جرب بحث أو فلتر تاني.',

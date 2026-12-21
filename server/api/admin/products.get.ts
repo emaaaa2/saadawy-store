@@ -19,6 +19,8 @@ export default defineEventHandler(async (event) => {
   const limit = Math.min(Math.max(Number(query.limit) || 50, 1), 100)
   const search = searchTerm(query.search)
   const category = String(query.category ?? '')
+  // A type of that category, or 'none' for its products without a type.
+  const subcategory = String(query.subcategory ?? '')
   const stock = String(query.stock ?? '')
   const photo = String(query.photo ?? '')
   const sort = SORTS[String(query.sort) as keyof typeof SORTS] ?? SORTS.newest
@@ -31,6 +33,8 @@ export default defineEventHandler(async (event) => {
     let q = dbQuery.order(sort.column, { ascending: sort.ascending }).order('id')
     if (search) q = q.or(`name.ilike.%${search}%,sku.ilike.%${search}%,brand.ilike.%${search}%`)
     if (category && category !== 'all') q = q.eq('category', category)
+    if (subcategory === 'none') q = q.is('subcategory', null)
+    else if (subcategory) q = q.eq('subcategory', subcategory)
     if (stock === 'low') q = q.lte('stock', LOW_STOCK_LIMIT)
     else if (stock === 'out') q = q.eq('stock', 0)
     else if (stock === 'in') q = q.gt('stock', LOW_STOCK_LIMIT)

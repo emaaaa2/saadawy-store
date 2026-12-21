@@ -39,7 +39,7 @@ export function categoryTitle(value: string): string {
 function pickCategoryName(value: string, custom: CategoryCustomization | undefined, ar: boolean, tr: (key: string) => string) {
   const own = ar ? custom?.nameAr : custom?.nameEn
   if (own) return own
-  if (isBuiltInCategory(value)) return tr(`categories.${value}`)
+  if (value === 'uncategorized' || isBuiltInCategory(value)) return tr(`categories.${value}`)
   return (ar ? custom?.nameEn : custom?.nameAr) || value.replace(/-/g, ' ')
 }
 

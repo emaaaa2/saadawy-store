@@ -116,6 +116,11 @@
           <option value="all">{{ $t('admin.products.allCategories') }}</option>
           <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
         </select>
+        <select v-if="filterSubcategories.length" id="products-subcategory" v-model="subcategory" class="adm-input w-auto" :aria-label="$t('admin.editor.subcategory')">
+          <option value="">{{ $t('admin.products.allSubcategories') }}</option>
+          <option v-for="s in filterSubcategories" :key="s.value" :value="s.value">{{ subcategoryLabel(s) }}</option>
+          <option value="none">{{ $t('admin.products.noSubcategory') }}</option>
+        </select>
         <select id="products-stock" v-model="stockFilter" class="adm-input w-auto" :aria-label="$t('admin.products.table.stock')">
           <option value="">{{ $t('admin.products.anyStock') }}</option>
           <option value="low">{{ $t('admin.products.lowStock', { limit: LOW_STOCK_LIMIT }) }}</option>
@@ -140,6 +145,16 @@
         <select id="bulk-category" v-model="bulkCategory" class="adm-input h-8 text-xs w-auto">
           <option value="" disabled>{{ $t('admin.products.moveTo') }}</option>
           <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
+        </select>
+        <select
+          v-if="bulkSubcategories.length"
+          id="bulk-subcategory"
+          v-model="bulkSubcategory"
+          class="adm-input h-8 text-xs w-auto"
+          :aria-label="$t('admin.editor.subcategory')"
+        >
+          <option value="">{{ $t('admin.products.noSubcategory') }}</option>
+          <option v-for="s in bulkSubcategories" :key="s.value" :value="s.value">{{ subcategoryLabel(s) }}</option>
         </select>
         <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" :disabled="!bulkCategory || isBulkBusy" @click="bulkUpdateCategory">
           {{ $t('admin.common.apply') }}
@@ -211,6 +226,7 @@
               <td class="text-stone-600 whitespace-nowrap">
                 {{ categoryLabel(product.category) }}
                 <span v-if="product.badge" class="adm-badge bg-gold/10 text-gold ms-1">{{ $t(`admin.editor.badges.${product.badge}`) }}</span>
+                <p v-if="product.subcategory" class="text-xs text-stone-500">{{ typeLabel(product.category, product.subcategory) }}</p>
               </td>
               <td class="text-end whitespace-nowrap">
                 <template v-if="product.sale_price">
@@ -296,9 +312,13 @@ definePageMeta({
   middleware: 'admin-auth',
   adminPermission: 'products',
 })
-const { t, tc, productName, variantName } = useLang()
+const { t, tc, productName, variantName, subcategoryLabel } = useLang()
 // The categories set in Dashboard → الأقسام (hidden ones too), for the filter and bulk edit.
 const categoryOptions = computed(() => productCategoryOptions())
+const subcategoriesOf = useSubcategories()
+function typeLabel(categorySlug, value) {
+  return subcategoryLabel(subcategoriesOf(categorySlug).find((s) => s.value === value)) || value
+}
 useSeoMeta({ title: () => t('admin.products.metaTitle'), robots: 'noindex' })
 
 const route = useRoute()
@@ -312,12 +332,24 @@ const currentPage = ref(Math.max(1, Number.parseInt(route.query.page) || 1))
 const searchInput = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const search = ref(searchInput.value)
 const category = ref(typeof route.query.category === 'string' && route.query.category ? route.query.category : 'all')
+// The chosen category's types; 'none' = products of that category without a type.
+const filterSubcategories = computed(() => (category.value === 'all' ? [] : subcategoriesOf(category.value)))
+const subcategory = ref('')
+if (route.query.subcategory === 'none' || filterSubcategories.value.some((s) => s.value === route.query.subcategory)) {
+  subcategory.value = route.query.subcategory
+}
+// Reset in the same tick (sync), so the list is asked for once, not first with the old type.
+watch(category, () => { subcategory.value = '' }, { flush: 'sync' })
 const stockFilter = ref(['low', 'out', 'in'].includes(route.query.stock) ? route.query.stock : '')
 const photoFilter = ref(['missing', 'has'].includes(route.query.photo) ? route.query.photo : '')
 const defaultSort = () => (stockFilter.value ? 'stock' : 'newest')
 const sort = ref(SORTS.includes(route.query.sort) ? route.query.sort : defaultSort())
 const selectedIds = ref([])
 const bulkCategory = ref('')
+// The types of the category chosen for the move; '' = no type.
+const bulkSubcategory = ref('')
+const bulkSubcategories = computed(() => (bulkCategory.value ? subcategoriesOf(bulkCategory.value) : []))
+watch(bulkCategory, () => { bulkSubcategory.value = '' })
 const isBulkBusy = ref(false)
 const fileInput = ref(null)
 const importResult = ref(null)
@@ -362,7 +394,7 @@ watch(searchInput, (value) => {
   searchTimer = setTimeout(() => { search.value = value.trim() }, 300)
 })
 watch(() => route.query.q, (q) => { if (typeof q === 'string') searchInput.value = q })
-watch([search, category, stockFilter, photoFilter, sort], () => {
+watch([search, category, subcategory, stockFilter, photoFilter, sort], () => {
   currentPage.value = 1
   selectedIds.value = []
 })
@@ -370,11 +402,12 @@ watch(currentPage, () => { selectedIds.value = [] })
 
 // The list's page, search and filters live in the address, so saving a product (which goes back
 // here) or the browser's back button returns to the same place instead of page 1.
-watch([currentPage, search, category, stockFilter, photoFilter, sort], () => {
+watch([currentPage, search, category, subcategory, stockFilter, photoFilter, sort], () => {
   const query = Object.fromEntries(Object.entries({
     page: currentPage.value > 1 ? String(currentPage.value) : '',
     q: search.value,
     category: category.value !== 'all' ? category.value : '',
+    subcategory: subcategory.value,
     stock: stockFilter.value,
     photo: photoFilter.value,
     sort: sort.value !== defaultSort() ? sort.value : '',
@@ -383,7 +416,7 @@ watch([currentPage, search, category, stockFilter, photoFilter, sort], () => {
 })
 
 const { data, pending, error, refresh } = await useFetch('/api/admin/products', {
-  query: { page: currentPage, search, category, stock: stockFilter, photo: photoFilter, sort },
+  query: { page: currentPage, search, category, subcategory, stock: stockFilter, photo: photoFilter, sort },
 })
 
 const products = computed(() => data.value?.products ?? [])
@@ -461,9 +494,10 @@ async function runForSelected(request) {
 }
 
 async function bulkUpdateCategory() {
-  const label = categoryLabel(bulkCategory.value)
+  const target = { category: bulkCategory.value, subcategory: bulkSubcategory.value || null }
+  const label = [categoryLabel(target.category), target.subcategory && typeLabel(target.category, target.subcategory)].filter(Boolean).join(' – ')
   const { done, failed } = await runForSelected((id) =>
-    $fetch(`/api/admin/products/${id}`, { method: 'PATCH', body: { category: bulkCategory.value, subcategory: null } })
+    $fetch(`/api/admin/products/${id}`, { method: 'PATCH', body: target })
   )
   bulkCategory.value = ''
   if (failed.length) toast.error(t('admin.products.movedPartial', { done, failed: failed.length, reason: adminErrorMessage(failed[0].reason) }))

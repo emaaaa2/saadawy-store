@@ -242,6 +242,8 @@ export default {
       price: 'Highest price',
     },
     moveTo: 'Move to category…',
+    noSubcategory: 'No subcategory',
+    allSubcategories: 'All subcategories',
     loadFailed: 'Couldn\'t load products',
     noneFound: 'No products found',
     tryFilter: 'Try a different search or filter.',
