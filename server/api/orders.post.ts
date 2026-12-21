@@ -153,12 +153,12 @@ export default defineEventHandler(async (event) => {
 
   const { data: shippingSettings } = await client
     .from('shipping_settings')
-    .select('tier1_fee, tier2_fee, tier3_fee, free_shipping_threshold')
+    .select('*')
     .eq('id', 1)
     .single()
 
   const afterDiscount = Math.max(0, subtotal - discount)
-  const shippingFee = calculateShipping(governorate, afterDiscount, shippingSettings ?? DEFAULT_SHIPPING_SETTINGS)
+  const shippingFee = calculateShipping(governorate, afterDiscount, shippingSettingsFrom(shippingSettings))
   const total = afterDiscount + shippingFee
 
   // Free stock held by card orders nobody paid for, so it can be sold again.

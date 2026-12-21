@@ -55,7 +55,7 @@ definePageMeta({
   middleware: 'admin-auth'
 })
 
-const { t, isAr } = useLang()
+const { t, isAr, governorateName } = useLang()
 const { te } = useI18n()
 // before → after, pointing the reading direction
 const arrow = computed(() => (isAr.value ? '←' : '→'))
@@ -105,6 +105,11 @@ function show(value) {
 }
 
 function columnLabel(column) {
+  // A governorate moved to another delivery-fee group.
+  if (column.startsWith('shipping_group:')) {
+    const governorate = governorates.find((g) => g.value === column.slice('shipping_group:'.length))
+    return t('admin.activity.shippingGroup', { governorate: governorateName(governorate) })
+  }
   const key = `admin.activity.columns.${column}`
   return te(key) ? t(key) : column
 }
