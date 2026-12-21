@@ -222,30 +222,7 @@
       </div>
     </Transition>
 
-    <nav
-      class="hidden lg:flex items-center justify-between flex-wrap gap-y-2 text-ink font-semibold text-base max-w-6xl mx-auto px-6 py-4"
-    >
-      <NuxtLink to="/" class="hover:text-gold transition">{{ $t('nav.home') }}</NuxtLink>
-      <NuxtLink to="/quiz" class="hover:text-gold transition">{{ $t('nav.beautyQuiz') }}</NuxtLink>
-      <div v-for="cat in navCategories" :key="cat.slug" class="relative group">
-        <NuxtLink :to="`/category/${cat.slug}`" class="hover:text-gold transition">{{
-          categoryName(cat.slug)
-        }}</NuxtLink>
-        <div
-          class="absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-200 z-50"
-        >
-          <div class="bg-surface border border-ink/10 rounded-xl shadow-lg py-2 min-w-[180px] text-sm font-normal">
-            <NuxtLink
-              v-for="sub in cat.subcategories"
-              :key="sub.value"
-              :to="`/category/${cat.slug}?subcategory=${sub.value}`"
-              class="block px-4 py-2 text-ink hover:bg-page/50 hover:text-gold transition"
-              >{{ subcategoryLabel(sub) }}</NuxtLink
-            >
-          </div>
-        </div>
-      </div>
-    </nav>
+    <CategoryNav />
 
     <div
       v-if="isMenuOpen"
@@ -323,7 +300,7 @@ const cart = useCartStore();
 const wishlist = useWishlistStore();
 const user = useSupabaseUser();
 const { isAdmin, check: checkAdmin } = useAdminAccess();
-const { categoryName, subcategoryLabel } = useLang();
+const { categoryName } = useLang();
 onMounted(checkAdmin);
 watch(user, checkAdmin);
 const avatarFailed = ref(false);
@@ -337,12 +314,7 @@ const searchOpen = ref(false);
 const searchInputEl = ref(null);
 let debounceTimer = null;
 
-const subcategoriesOf = useSubcategories();
-const storeCategories = useStoreCategories();
-const navCategories = computed(() => storeCategories.value.map(({ slug }) => ({
-  slug,
-  subcategories: subcategoriesOf(slug),
-})));
+const navCategories = useStoreCategories();
 
 watch(searchQuery, (newValue) => {
   clearTimeout(debounceTimer);

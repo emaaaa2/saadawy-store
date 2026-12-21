@@ -2,6 +2,7 @@
 export default {
   home: 'Home',
   beautyQuiz: 'Beauty Quiz',
+  allCategories: 'All Categories',
   wishlist: 'Wishlist',
   wishlistCount: 'Wishlist ({count})',
   trackOrder: 'Track Order',

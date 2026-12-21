@@ -2,6 +2,7 @@
 export default {
   home: 'الرئيسية',
   beautyQuiz: 'اختبار الجمال',
+  allCategories: 'كل الأقسام',
   wishlist: 'المفضلة',
   wishlistCount: 'المفضلة ({count})',
   trackOrder: 'تتبع الطلب',
