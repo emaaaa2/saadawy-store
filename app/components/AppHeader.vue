@@ -245,13 +245,7 @@
       <nav class="flex flex-col gap-4 font-medium">
         <NuxtLink to="/" class="hover:text-gold transition" @click="isMenuOpen = false">{{ $t('nav.home') }}</NuxtLink>
         <NuxtLink to="/quiz" class="hover:text-gold transition" @click="isMenuOpen = false">{{ $t('nav.beautyQuiz') }}</NuxtLink>
-        <NuxtLink
-          v-for="cat in navCategories"
-          :key="cat.slug"
-          :to="`/category/${cat.slug}`"
-          class="hover:text-gold transition"
-          @click="isMenuOpen = false"
-        >{{ categoryName(cat.slug) }}</NuxtLink>
+        <MobileCategoryMenu class="border-t border-ink/10" @navigate="isMenuOpen = false" />
       </nav>
 
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 mt-4 border-t border-ink/10">
@@ -300,7 +294,6 @@ const cart = useCartStore();
 const wishlist = useWishlistStore();
 const user = useSupabaseUser();
 const { isAdmin, check: checkAdmin } = useAdminAccess();
-const { categoryName } = useLang();
 onMounted(checkAdmin);
 watch(user, checkAdmin);
 const avatarFailed = ref(false);
@@ -313,8 +306,6 @@ const failedSearchImages = reactive(new Set());
 const searchOpen = ref(false);
 const searchInputEl = ref(null);
 let debounceTimer = null;
-
-const navCategories = useStoreCategories();
 
 watch(searchQuery, (newValue) => {
   clearTimeout(debounceTimer);

@@ -3,6 +3,7 @@ export default {
   home: 'الرئيسية',
   beautyQuiz: 'اختبار الجمال',
   allCategories: 'كل الأقسام',
+  viewAll: 'عرض الكل',
   wishlist: 'المفضلة',
   wishlistCount: 'المفضلة ({count})',
   trackOrder: 'تتبع الطلب',
