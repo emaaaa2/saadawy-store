@@ -813,6 +813,8 @@ export default {
     notifyOrdersHint: 'رقم الطلب والعميل والعنوان والمنتجات والإجمالي.',
     notifyReviews: 'تقييم جديد',
     notifyReviewsHint: 'اسم العميل والتقييم والكلام اللي كتبه.',
+    notifySpinWins: 'فايز في عجلة الهدايا',
+    notifySpinWinsHint: 'لما حد يكسب هدية من العجلة على الموقع: الهدية ورقم الاستلام والفايز.',
     paymentMethods: 'طرق الدفع',
     methodHints: {
       cash_on_delivery: 'العميل بيدفع للمندوب.',
@@ -900,7 +902,7 @@ export default {
       customer_name: 'اسم العميل', phone: 'الموبايل', governorate: 'المحافظة', address: 'العنوان',
       discount_type: 'نوع الخصم', discount_value: 'قيمة الخصم', min_order_total: 'أقل طلب', usage_limit: 'حد الاستخدام', expires_at: 'ينتهي', active: 'شغال',
       tier1_fee: 'شحن الفئة 1', tier2_fee: 'شحن الفئة 2', tier3_fee: 'شحن الفئة 3', free_shipping_threshold: 'شحن مجاني من', city_group_cities: 'المدن الجديدة',
-      notifyEmail: 'إيميل الإشعارات', notifyOrders: 'إشعار الطلبات', notifyReviews: 'إشعار التقييمات',
+      notifyEmail: 'إيميل الإشعارات', notifyOrders: 'إشعار الطلبات', notifyReviews: 'إشعار التقييمات', notifySpinWins: 'إشعار فايزين العجلة',
     },
     shippingGroup: 'فئة شحن {governorate}',
     photos: '{count} صورة',

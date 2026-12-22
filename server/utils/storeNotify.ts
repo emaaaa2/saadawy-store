@@ -99,6 +99,31 @@ export async function notifyNewReview(event: H3Event, review: ReviewNotice) {
   }
 }
 
+/** A customer won a gift on the website's wheel (with their account, or a gift code from the shop). */
+export async function notifySpinWin(event: H3Event, win: { name: string; phone?: string | null; email?: string; code?: string; prize: string; ticket: string }) {
+  try {
+    const settings = await getStoreSettings(event)
+    if (!settings.notifySpinWins || !settings.notifyEmail) return
+
+    await deliver(settings.notifyEmail, `spin-${win.ticket}`, {
+      subject: `فايز جديد في عجلة الهدايا: ${win.prize} – ${win.name}`,
+      html: layout('فايز جديد في عجلة الهدايا', `
+        ${details([
+          ['الهدية', win.prize],
+          ['رقم الاستلام', win.ticket, 'ltr'],
+          ['الفايز', win.name],
+          ...(win.phone ? [['الموبايل', win.phone, 'ltr'] as Row] : []),
+          ...(win.email ? [['الإيميل', win.email, 'ltr'] as Row] : []),
+          ['لف بـ', win.code ? `كود هدية ${win.code}` : 'حسابه على الموقع'],
+        ])}
+        <p style="color:#666;font-size:13px;">هيوري رقم الاستلام في الفرع وهو بيستلم الهدية.</p>
+        ${button('/admin/spin?tab=winners', 'افتح الفايزين')}`),
+    })
+  } catch (error) {
+    console.error('Gift wheel notification failed:', reasonOf(error))
+  }
+}
+
 /** The dashboard's "send a test" button. Unlike the others, this throws so the reason can be shown. */
 export async function sendTestNotification(to: string) {
   await sendEmail(to, null, {

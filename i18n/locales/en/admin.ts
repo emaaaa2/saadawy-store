@@ -813,6 +813,8 @@ export default {
     notifyOrdersHint: 'Order number, customer, address, items and total.',
     notifyReviews: 'New review',
     notifyReviewsHint: 'The customer\'s name, rating and what they wrote.',
+    notifySpinWins: 'Gift wheel winner',
+    notifySpinWinsHint: 'When someone wins a gift on the website\'s wheel: the gift, pickup number and winner.',
     paymentMethods: 'Payment methods',
     methodHints: {
       cash_on_delivery: 'Customer pays the courier.',
@@ -900,7 +902,7 @@ export default {
       customer_name: 'Customer name', phone: 'Phone', governorate: 'Governorate', address: 'Address',
       discount_type: 'Discount type', discount_value: 'Discount value', min_order_total: 'Minimum order', usage_limit: 'Usage limit', expires_at: 'Expires', active: 'Active',
       tier1_fee: 'Tier 1 shipping', tier2_fee: 'Tier 2 shipping', tier3_fee: 'Tier 3 shipping', free_shipping_threshold: 'Free shipping from', city_group_cities: 'New cities',
-      notifyEmail: 'Notifications email', notifyOrders: 'Order notifications', notifyReviews: 'Review notifications',
+      notifyEmail: 'Notifications email', notifyOrders: 'Order notifications', notifyReviews: 'Review notifications', notifySpinWins: 'Gift wheel notifications',
     },
     shippingGroup: 'Delivery group for {governorate}',
     photos: '{count} photos',

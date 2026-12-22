@@ -130,9 +130,10 @@ export interface StoreSettings {
   notifyEmail: string
   notifyOrders: boolean
   notifyReviews: boolean
+  notifySpinWins: boolean
 }
 
-export const PRIVATE_SETTINGS = ['notifyEmail', 'notifyOrders', 'notifyReviews'] as const
+export const PRIVATE_SETTINGS = ['notifyEmail', 'notifyOrders', 'notifyReviews', 'notifySpinWins'] as const
 
 /** The settings any visitor may see. */
 export function publicStoreSettings(settings: StoreSettings) {
@@ -175,6 +176,7 @@ export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
   notifyEmail: '',
   notifyOrders: true,
   notifyReviews: true,
+  notifySpinWins: true,
 }
 
 // Texts shown on the store in both languages: which field holds each language.
@@ -235,7 +237,7 @@ export function sanitizeStoreSettings(input: unknown): StoreSettings {
       if (typeof value === 'boolean') result.winnersPublic = value
     } else if (key === 'giftsPageEnabled') {
       if (typeof value === 'boolean') result.giftsPageEnabled = value
-    } else if (key === 'notifyOrders' || key === 'notifyReviews') {
+    } else if (key === 'notifyOrders' || key === 'notifyReviews' || key === 'notifySpinWins') {
       if (typeof value === 'boolean') result[key] = value
     } else if (key === 'spinNewAccountDays') {
       const days = Math.floor(Number(value))

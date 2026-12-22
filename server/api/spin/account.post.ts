@@ -73,5 +73,7 @@ export default defineEventHandler(async (event) => {
     .update({ prize_product_id: product.productId, prize_name: product.name })
     .eq('id', rowId!)
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  // Emails the shop; the customer doesn't wait for it.
+  event.waitUntil(notifySpinWin(event, { name: account.name || account.email || '—', phone: account.phone, email: account.email, prize: product.name, ticket: won.ticket }))
   return { alreadySpun: false, prize: spinPrize(won.list, won.index), ticket: won.ticket, wonAt: new Date().toISOString(), received: false }
 })

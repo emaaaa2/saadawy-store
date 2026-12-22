@@ -47,6 +47,7 @@ export default defineEventHandler(async (event) => {
     settings.notifyEmail = before.notifyEmail
     settings.notifyOrders = before.notifyOrders
     settings.notifyReviews = before.notifyReviews
+    settings.notifySpinWins = before.notifySpinWins
   }
   const updatedAt = new Date().toISOString()
   const { error } = await serverSupabaseServiceRole(event)

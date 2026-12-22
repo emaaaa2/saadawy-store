@@ -56,7 +56,7 @@
           <p class="adm-hint">{{ $t('admin.settings.notifyEmailHint') }}</p>
         </div>
         <div v-if="form.notifyEmail" class="divide-y divide-stone-200 border-t border-stone-200">
-          <div v-for="field in ['notifyOrders', 'notifyReviews']" :key="field" class="flex items-center gap-4 px-5 py-3.5">
+          <div v-for="field in ['notifyOrders', 'notifyReviews', 'notifySpinWins']" :key="field" class="flex items-center gap-4 px-5 py-3.5">
             <div class="flex-1 min-w-0">
               <p class="text-sm font-medium text-stone-800">{{ $t(`admin.settings.${field}`) }}</p>
               <p class="text-xs text-stone-500">{{ $t(`admin.settings.${field}Hint`) }}</p>
