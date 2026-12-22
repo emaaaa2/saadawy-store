@@ -29,7 +29,7 @@ export const governorates = [
 ]
 
 // The fee shown before the order is placed (shared/utils/shipping.ts); null until a governorate is picked.
-export function estimateShipping(governorate, subtotal, settings = DEFAULT_SHIPPING_SETTINGS) {
+export function estimateShipping(governorate, subtotal, settings = DEFAULT_SHIPPING_SETTINGS, area = '') {
   if (!governorate) return null
-  return calculateShipping(governorate, subtotal, settings)
+  return calculateShipping(governorate, subtotal, settings ?? DEFAULT_SHIPPING_SETTINGS, area)
 }

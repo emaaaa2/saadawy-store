@@ -27,12 +27,15 @@ export default defineEventHandler(async (event) => {
   // Checkout sends the address in parts (area, street, building, floor, apartment); the order keeps
   // them as one line. A plain string is still accepted from a checkout page opened before the update.
   let address = ''
+  // The area decides the fee when it's one of the new cities (shared/utils/shipping.ts).
+  let shippingArea = ''
   if (body.address && typeof body.address === 'object') {
     const parts = cleanAddressParts(body.address)
     const missing = missingAddressPart(parts)
     if (missing === 'area') throw customerError(400, 'area', 'Please enter your area or city')
     if (missing === 'building') throw customerError(400, 'building', 'Please enter the building number')
     if (!missing) address = composeAddress(parts)
+    shippingArea = parts.area
   } else if (typeof body.address === 'string') {
     address = body.address.trim()
   }
@@ -158,7 +161,7 @@ export default defineEventHandler(async (event) => {
     .single()
 
   const afterDiscount = Math.max(0, subtotal - discount)
-  const shippingFee = calculateShipping(governorate, afterDiscount, shippingSettingsFrom(shippingSettings))
+  const shippingFee = calculateShipping(governorate, afterDiscount, shippingSettingsFrom(shippingSettings), shippingArea)
   const total = afterDiscount + shippingFee
 
   // Free stock held by card orders nobody paid for, so it can be sold again.

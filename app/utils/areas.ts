@@ -1,6 +1,8 @@
 // Suggestions for the checkout "Area / City" box, per governorate (keys match governorates.ts).
 // The customer can still type an area that isn't listed. Each entry: [Arabic, English].
 
+import type { ShippingSettings } from '~~/shared/utils/shipping'
+
 type Area = readonly [ar: string, en: string]
 
 export const AREAS: Record<string, readonly Area[]> = {
@@ -147,9 +149,19 @@ export const AREAS: Record<string, readonly Area[]> = {
   ],
 }
 
+/** A governorate's areas, with the new cities added in Dashboard → الشحن that the list doesn't have. */
+export function areasFor(governorate: string, settings?: ShippingSettings | null): readonly Area[] {
+  const list = AREAS[governorate] ?? []
+  const known = new Set(list.flatMap(([ar, en]) => [foldPlace(ar), foldPlace(en)]))
+  const cities = cityGroupOf(settings?.city_group).cities
+    .filter((c) => c.governorate === governorate && !known.has(foldPlace(c.ar)) && !known.has(foldPlace(c.en)))
+    .map((c): Area => [c.ar || c.en, c.en || c.ar])
+  return [...cities, ...list]
+}
+
 /** Arabic name for a picked area (so the shop reads it the same whatever the customer's language). */
-export function areaInArabic(governorate: string, typed: string) {
+export function areaInArabic(governorate: string, typed: string, settings?: ShippingSettings | null) {
   const needle = typed.trim().toLowerCase()
-  const hit = AREAS[governorate]?.find(([ar, en]) => ar === typed.trim() || en.toLowerCase() === needle)
+  const hit = areasFor(governorate, settings).find(([ar, en]) => ar === typed.trim() || en.toLowerCase() === needle)
   return hit ? hit[0] : typed.trim()
 }

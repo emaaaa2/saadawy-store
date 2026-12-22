@@ -48,7 +48,59 @@
         </div>
       </section>
 
-      <section class="adm-card">
+      <section class="adm-card lg:col-span-2 lg:row-start-2 overflow-hidden">
+        <div class="adm-card-header">
+          <h2 class="adm-card-title">{{ $t('admin.shipping.cities.title') }}</h2>
+        </div>
+        <div class="p-5 space-y-5">
+          <p class="text-sm text-stone-500">{{ $t('admin.shipping.cities.hint') }}</p>
+          <div class="grid sm:grid-cols-[1fr_180px] gap-4 items-center">
+            <label for="city_group_fee" class="text-sm font-medium text-stone-800">{{ $t('admin.shipping.cities.fee') }}</label>
+            <div class="relative">
+              <input id="city_group_fee" v-model="form.city_group.fee" type="number" min="0" step="0.01" :required="form.city_group.cities.length > 0" class="adm-input pe-12 text-end" />
+              <span class="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">{{ currency }}</span>
+            </div>
+          </div>
+
+          <ul v-if="form.city_group.cities.length" class="flex flex-wrap gap-2">
+            <li v-for="(city, index) in form.city_group.cities" :key="city.governorate + (city.ar || city.en)" class="adm-badge bg-gold/10 text-stone-800 py-1.5">
+              <span>{{ cityName(city) }}</span>
+              <span class="text-stone-500">· {{ governorateName(governorates.find((g) => g.value === city.governorate)) }}</span>
+              <button type="button" class="text-stone-500 hover:text-red-600" :aria-label="$t('admin.shipping.cities.remove', { name: cityName(city) })" @click="form.city_group.cities.splice(index, 1)">
+                <Icon name="mdi:close" class="text-sm" />
+              </button>
+            </li>
+          </ul>
+          <p v-else class="text-sm text-stone-500">{{ $t('admin.shipping.cities.none') }}</p>
+
+          <div class="rounded-lg border border-stone-200 p-4 grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
+            <div>
+              <label for="new-city-governorate" class="adm-label">{{ $t('admin.shipping.cities.governorate') }}</label>
+              <select id="new-city-governorate" v-model="newCity.governorate" class="adm-input">
+                <option v-for="g in governorates" :key="g.value" :value="g.value">{{ governorateName(g) }}</option>
+              </select>
+            </div>
+            <div>
+              <label for="new-city-ar" class="adm-label">{{ $t('admin.shipping.cities.nameAr') }}</label>
+              <input id="new-city-ar" v-model="newCity.ar" type="text" dir="rtl" :maxlength="CITY_NAME_LIMIT" list="new-city-suggestions" class="adm-input" @input="cityError = ''" @change="fillEnglish" @keydown.enter.prevent="addCity" />
+            </div>
+            <div>
+              <label for="new-city-en" class="adm-label">{{ $t('admin.shipping.cities.nameEn') }}</label>
+              <input id="new-city-en" v-model="newCity.en" type="text" dir="ltr" :maxlength="CITY_NAME_LIMIT" class="adm-input" @input="cityError = ''" @keydown.enter.prevent="addCity" />
+            </div>
+            <button type="button" class="adm-btn adm-btn-secondary" :disabled="!newCity.ar.trim() && !newCity.en.trim()" @click="addCity">
+              <Icon name="mdi:plus" class="text-base" />
+              {{ $t('admin.shipping.cities.add') }}
+            </button>
+            <datalist id="new-city-suggestions">
+              <option v-for="area in AREAS[newCity.governorate] ?? []" :key="area[0]" :value="area[0]" />
+            </datalist>
+            <p v-if="cityError" class="sm:col-span-4 text-sm text-red-600">{{ cityError }}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="adm-card lg:row-start-1 lg:col-start-3">
         <div class="adm-card-header">
           <h2 class="adm-card-title">{{ $t('admin.shipping.free') }}</h2>
         </div>
@@ -91,12 +143,39 @@ const toForm = (value) => ({
   tier3_fee: value?.tier3_fee ?? DEFAULT_SHIPPING_SETTINGS.tier3_fee,
   free_shipping_threshold: value?.free_shipping_threshold ?? DEFAULT_SHIPPING_SETTINGS.free_shipping_threshold,
   governorate_tiers: governorateTiersOf(value?.governorate_tiers),
+  city_group: cityGroupOf(value?.city_group),
 })
 
 const form = ref(toForm(data.value))
 const saved = ref(JSON.stringify(form.value))
 const isDirty = computed(() => JSON.stringify(form.value) !== saved.value)
 const isSaving = ref(false)
+
+// Adding a new city: its governorate and names.
+const newCity = ref({ governorate: 'Cairo', ar: '', en: '' })
+const cityError = ref('')
+const cityName = (city) => (isAr.value ? city.ar || city.en : city.en || city.ar)
+// A name picked from the suggestions brings its English name with it.
+function fillEnglish() {
+  const area = (AREAS[newCity.value.governorate] ?? []).find(([ar]) => ar === newCity.value.ar.trim())
+  if (area && !newCity.value.en.trim()) newCity.value.en = area[1]
+}
+function addCity() {
+  const city = { governorate: newCity.value.governorate, ar: newCity.value.ar.trim(), en: newCity.value.en.trim() }
+  if (!city.ar && !city.en) return
+  const key = foldPlace(city.ar || city.en)
+  if (form.value.city_group.cities.some((c) => c.governorate === city.governorate && [c.ar, c.en].some((n) => n && foldPlace(n) === key))) {
+    cityError.value = t('admin.shipping.cities.exists', { name: city.ar || city.en })
+    return
+  }
+  if (form.value.city_group.cities.length >= MAX_SHIPPING_CITIES) {
+    cityError.value = t('admin.shipping.cities.tooMany', { max: MAX_SHIPPING_CITIES })
+    return
+  }
+  form.value.city_group.cities.push(city)
+  newCity.value = { ...newCity.value, ar: '', en: '' }
+  cityError.value = ''
+}
 
 const TIERS = [1, 2, 3]
 const tiers = computed(() => TIERS.map((tier) => ({
@@ -117,7 +196,9 @@ function feeFor(governorate, subtotal) {
 async function handleSave() {
   isSaving.value = true
   try {
-    await $fetch('/api/admin/shipping-settings', { method: 'PATCH', body: form.value })
+    const fee = form.value.city_group.fee
+    const body = { ...form.value, city_group: { ...form.value.city_group, fee: fee === '' || fee === null ? null : Number(fee) } }
+    await $fetch('/api/admin/shipping-settings', { method: 'PATCH', body })
     saved.value = JSON.stringify(form.value)
     toast.show(t('admin.shipping.saved'))
   } catch (err) {

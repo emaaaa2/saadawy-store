@@ -337,13 +337,13 @@ function clearAddressError(field) {
 // A new governorate empties an area picked from the old one's list.
 watch(() => form.value.governorate, (next, previous) => {
   const area = form.value.area;
-  const inList = (gov) => (AREAS[gov] ?? []).some(([ar, en]) => ar === area || en === area);
+  const inList = (gov) => areasFor(gov, shippingSettings.value).some(([ar, en]) => ar === area || en === area);
   if (area && previous && inList(previous) && !inList(next)) form.value.area = "";
 });
 
 // The parts the order is saved with; the area is kept in Arabic when it was picked from the list.
 const addressParts = () => cleanAddressParts({
-  area: areaInArabic(form.value.governorate, form.value.area),
+  area: areaInArabic(form.value.governorate, form.value.area, shippingSettings.value),
   street: form.value.address,
   building: form.value.building,
   floor: form.value.floor,
@@ -386,7 +386,7 @@ const afterDiscount = computed(() => {
 });
 
 const shippingFee = computed(() => {
-  return estimateShipping(form.value.governorate, afterDiscount.value, shippingSettings.value) ?? 0;
+  return estimateShipping(form.value.governorate, afterDiscount.value, shippingSettings.value, form.value.area) ?? 0;
 });
 
 const finalTotal = computed(() => {

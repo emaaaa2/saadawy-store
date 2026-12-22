@@ -65,6 +65,8 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const { isAr } = useLang()
+// The new cities from Dashboard → الشحن are listed too (areasFor).
+const { data: shippingSettings } = useFetch('/api/shipping-settings', { key: 'shipping-settings' })
 const isOpen = ref(false)
 const activeIndex = ref(-1)
 
@@ -75,7 +77,7 @@ const fold = (text) =>
   text.toLowerCase().trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
 
 const filtered = computed(() => {
-  const list = AREAS[props.governorate] ?? []
+  const list = areasFor(props.governorate, shippingSettings.value)
   const needle = fold(props.modelValue)
   if (!needle || list.some((area) => label(area) === props.modelValue)) return list
   return list.filter(([ar, en]) => fold(ar).includes(needle) || fold(en).includes(needle))

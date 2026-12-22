@@ -11,6 +11,8 @@ export interface ShippingSettings {
   free_shipping_threshold: number
   // Each governorate's group; one that isn't in here uses GOVERNORATE_TIERS.
   governorate_tiers?: Record<string, ShippingTier>
+  // The new cities' own fee (below).
+  city_group?: CityGroup
 }
 
 /** The groups until they're changed in the dashboard. */
@@ -41,11 +43,57 @@ export function governorateTiersOf(saved: unknown): Record<string, ShippingTier>
 /** A shipping_settings row as the store uses it. */
 export function shippingSettingsFrom(row: Record<string, any> | null | undefined): ShippingSettings {
   const { tier1_fee, tier2_fee, tier3_fee, free_shipping_threshold } = row ?? DEFAULT_SHIPPING_SETTINGS
-  return { tier1_fee, tier2_fee, tier3_fee, free_shipping_threshold, governorate_tiers: governorateTiersOf(row?.governorate_tiers) }
+  return { tier1_fee, tier2_fee, tier3_fee, free_shipping_threshold, governorate_tiers: governorateTiersOf(row?.governorate_tiers), city_group: cityGroupOf(row?.city_group) }
 }
 
-export function calculateShipping(governorate: string, subtotal: number, settings: ShippingSettings): number {
+/** The fee for an order: free from the threshold, else the new city's fee or the governorate's group's. */
+export function calculateShipping(governorate: string, subtotal: number, settings: ShippingSettings, area = ''): number {
   if (subtotal >= settings.free_shipping_threshold) return 0
+  const cityFee = cityGroupOf(settings.city_group).fee
+  if (cityFee !== null && shippingCityOf(settings, governorate, area)) return cityFee
   const tier = governorateTiersOf(settings.governorate_tiers)[governorate] ?? 3
   return settings[`tier${tier}_fee`]
+}
+
+// ── New cities (Madinaty, El Shorouk…): their own delivery fee, whatever their governorate's group.
+// Added in Dashboard → الشحن (shipping_settings.city_group). The checkout lists them under their
+// governorate's areas, and an order whose area is one of them pays the group's fee.
+
+export interface ShippingCity { governorate: string; ar: string; en: string }
+export interface CityGroup { fee: number | null; cities: ShippingCity[] }
+
+export const MAX_SHIPPING_CITIES = 100
+export const CITY_NAME_LIMIT = 50
+
+/** For comparing place names: أ/إ/آ = ا, ة = ه, ى = ي, any case and spacing. */
+export function foldPlace(text: unknown) {
+  return String(text ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+}
+
+/** A saved group with only valid cities: a known governorate, at least one name, no repeats. */
+export function cityGroupOf(saved: unknown): CityGroup {
+  const source = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>
+  const fee = Number(source.fee)
+  const name = (value: unknown) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, CITY_NAME_LIMIT) : '')
+  const seen = new Set<string>()
+  const cities: ShippingCity[] = []
+  for (const item of Array.isArray(source.cities) ? source.cities : []) {
+    const v = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+    const city = { governorate: String(v.governorate ?? ''), ar: name(v.ar), en: name(v.en) }
+    const key = `${city.governorate}|${foldPlace(city.ar || city.en)}`
+    if (!(city.governorate in GOVERNORATE_TIERS) || (!city.ar && !city.en) || seen.has(key)) continue
+    seen.add(key)
+    cities.push(city)
+    if (cities.length >= MAX_SHIPPING_CITIES) break
+  }
+  return { fee: source.fee !== null && source.fee !== undefined && source.fee !== '' && Number.isFinite(fee) && fee >= 0 ? fee : null, cities }
+}
+
+/** The new city an order's area is, or undefined. */
+export function shippingCityOf(settings: ShippingSettings, governorate: string, area: string | null | undefined) {
+  const needle = foldPlace(area)
+  if (!needle) return undefined
+  return cityGroupOf(settings.city_group).cities.find((c) =>
+    c.governorate === governorate && (foldPlace(c.ar) === needle || foldPlace(c.en) === needle))
 }
