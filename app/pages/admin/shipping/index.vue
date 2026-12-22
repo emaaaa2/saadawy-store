@@ -54,26 +54,32 @@
         </div>
         <div class="p-5 space-y-5">
           <p class="text-sm text-stone-500">{{ $t('admin.shipping.cities.hint') }}</p>
-          <div class="grid sm:grid-cols-[1fr_180px] gap-4 items-center">
-            <label for="city_group_fee" class="text-sm font-medium text-stone-800">{{ $t('admin.shipping.cities.fee') }}</label>
-            <div class="relative">
-              <input id="city_group_fee" v-model="form.city_group.fee" type="number" min="0" step="0.01" :required="form.city_group.cities.length > 0" class="adm-input pe-12 text-end" />
-              <span class="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">{{ currency }}</span>
-            </div>
-          </div>
-
-          <ul v-if="form.city_group.cities.length" class="flex flex-wrap gap-2">
-            <li v-for="(city, index) in form.city_group.cities" :key="city.governorate + (city.ar || city.en)" class="adm-badge bg-gold/10 text-stone-800 py-1.5">
-              <span>{{ cityName(city) }}</span>
-              <span class="text-stone-500">· {{ governorateName(governorates.find((g) => g.value === city.governorate)) }}</span>
-              <button type="button" class="text-stone-500 hover:text-red-600" :aria-label="$t('admin.shipping.cities.remove', { name: cityName(city) })" @click="form.city_group.cities.splice(index, 1)">
-                <Icon name="mdi:close" class="text-sm" />
+          <ul v-if="form.city_group.cities.length" class="divide-y divide-stone-200 rounded-lg border border-stone-200">
+            <li v-for="(city, index) in form.city_group.cities" :key="city.governorate + (city.ar || city.en)" class="flex items-center gap-3 px-4 py-2.5">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-stone-800">{{ cityName(city) }}</p>
+                <p class="text-xs text-stone-500">{{ governorateName(governorates.find((g) => g.value === city.governorate)) }}</p>
+              </div>
+              <div class="relative w-32 shrink-0">
+                <input
+                  v-model="city.fee"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  class="adm-input pe-12 text-end"
+                  :aria-label="$t('admin.shipping.cities.feeOf', { name: cityName(city) })"
+                />
+                <span class="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">{{ currency }}</span>
+              </div>
+              <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm text-stone-500 hover:text-red-600" :aria-label="$t('admin.shipping.cities.remove', { name: cityName(city) })" @click="form.city_group.cities.splice(index, 1)">
+                <Icon name="mdi:close" class="text-base" />
               </button>
             </li>
           </ul>
           <p v-else class="text-sm text-stone-500">{{ $t('admin.shipping.cities.none') }}</p>
 
-          <div class="rounded-lg border border-stone-200 p-4 grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
+          <div class="rounded-lg border border-stone-200 p-4 grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_8rem_auto] gap-3 items-end">
             <div>
               <label for="new-city-governorate" class="adm-label">{{ $t('admin.shipping.cities.governorate') }}</label>
               <select id="new-city-governorate" v-model="newCity.governorate" class="adm-input">
@@ -88,6 +94,13 @@
               <label for="new-city-en" class="adm-label">{{ $t('admin.shipping.cities.nameEn') }}</label>
               <input id="new-city-en" v-model="newCity.en" type="text" dir="ltr" :maxlength="CITY_NAME_LIMIT" class="adm-input" @input="cityError = ''" @keydown.enter.prevent="addCity" />
             </div>
+            <div>
+              <label for="new-city-fee" class="adm-label">{{ $t('admin.shipping.cities.fee') }}</label>
+              <div class="relative">
+                <input id="new-city-fee" v-model="newCity.fee" type="number" min="0" step="0.01" class="adm-input pe-12 text-end" @input="cityError = ''" @keydown.enter.prevent="addCity" />
+                <span class="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-stone-400">{{ currency }}</span>
+              </div>
+            </div>
             <button type="button" class="adm-btn adm-btn-secondary" :disabled="!newCity.ar.trim() && !newCity.en.trim()" @click="addCity">
               <Icon name="mdi:plus" class="text-base" />
               {{ $t('admin.shipping.cities.add') }}
@@ -95,7 +108,7 @@
             <datalist id="new-city-suggestions">
               <option v-for="area in AREAS[newCity.governorate] ?? []" :key="area[0]" :value="area[0]" />
             </datalist>
-            <p v-if="cityError" class="sm:col-span-4 text-sm text-red-600">{{ cityError }}</p>
+            <p v-if="cityError" class="sm:col-span-2 lg:col-span-5 text-sm text-red-600">{{ cityError }}</p>
           </div>
         </div>
       </section>
@@ -152,7 +165,7 @@ const isDirty = computed(() => JSON.stringify(form.value) !== saved.value)
 const isSaving = ref(false)
 
 // Adding a new city: its governorate and names.
-const newCity = ref({ governorate: 'Cairo', ar: '', en: '' })
+const newCity = ref({ governorate: 'Cairo', ar: '', en: '', fee: '' })
 const cityError = ref('')
 const cityName = (city) => (isAr.value ? city.ar || city.en : city.en || city.ar)
 // A name picked from the suggestions brings its English name with it.
@@ -161,8 +174,13 @@ function fillEnglish() {
   if (area && !newCity.value.en.trim()) newCity.value.en = area[1]
 }
 function addCity() {
-  const city = { governorate: newCity.value.governorate, ar: newCity.value.ar.trim(), en: newCity.value.en.trim() }
+  const city = { governorate: newCity.value.governorate, ar: newCity.value.ar.trim(), en: newCity.value.en.trim(), fee: feeOf(newCity.value.fee) }
   if (!city.ar && !city.en) return
+  if (city.fee === null) {
+    cityError.value = t('admin.shipping.cities.feeRequired')
+    document.getElementById('new-city-fee')?.focus()
+    return
+  }
   const key = foldPlace(city.ar || city.en)
   if (form.value.city_group.cities.some((c) => c.governorate === city.governorate && [c.ar, c.en].some((n) => n && foldPlace(n) === key))) {
     cityError.value = t('admin.shipping.cities.exists', { name: city.ar || city.en })
@@ -173,7 +191,7 @@ function addCity() {
     return
   }
   form.value.city_group.cities.push(city)
-  newCity.value = { ...newCity.value, ar: '', en: '' }
+  newCity.value = { ...newCity.value, ar: '', en: '', fee: '' }
   cityError.value = ''
 }
 
@@ -196,8 +214,8 @@ function feeFor(governorate, subtotal) {
 async function handleSave() {
   isSaving.value = true
   try {
-    const fee = form.value.city_group.fee
-    const body = { ...form.value, city_group: { ...form.value.city_group, fee: fee === '' || fee === null ? null : Number(fee) } }
+    const cities = form.value.city_group.cities.map((city) => ({ ...city, fee: feeOf(city.fee) }))
+    const body = { ...form.value, city_group: { cities } }
     await $fetch('/api/admin/shipping-settings', { method: 'PATCH', body })
     saved.value = JSON.stringify(form.value)
     toast.show(t('admin.shipping.saved'))

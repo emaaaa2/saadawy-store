@@ -37,21 +37,21 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // The new cities and their fee; not sent by a page opened before they could be edited.
+  // The new cities, each with its fee; not sent by a page opened before they could be edited.
   if (body.city_group !== undefined) {
-    const group = cityGroupOf(body.city_group)
-    if (group.cities.length && group.fee === null) {
-      throw adminError(400, 'cityFeeMissing', 'Enter the new cities\' delivery fee')
+    const sent = Array.isArray(body.city_group?.cities) ? body.city_group.cities : []
+    if (sent.some((city: any) => feeOf(city?.fee) === null)) {
+      throw adminError(400, 'cityFeeMissing', 'Enter a delivery fee for every city')
     }
+    const group = cityGroupOf(body.city_group)
     const groupBefore = cityGroupOf(before?.city_group)
     if (JSON.stringify(group) !== JSON.stringify(groupBefore)) {
       if (before && !('city_group' in before)) {
         throw adminError(500, 'shippingCitiesSql', 'Run supabase_add_shipping_cities.sql in Supabase first')
       }
       update.city_group = group
-      const names = (g: CityGroup) => g.cities.map((c) => c.ar || c.en).join('، ')
-      if (group.fee !== groupBefore.fee) changes.city_group_fee = [groupBefore.fee, group.fee]
-      if (names(group) !== names(groupBefore)) changes.city_group_cities = [names(groupBefore), names(group)]
+      const names = (g: CityGroup) => g.cities.map((c) => `${c.ar || c.en} ${c.fee}`).join('، ')
+      changes.city_group_cities = [names(groupBefore), names(group)]
     }
   }
 
