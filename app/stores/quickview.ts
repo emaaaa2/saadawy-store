@@ -7,6 +7,7 @@ export const useQuickViewStore = defineStore('quickview', {
     open(product) {
       this.product = product
       this.isOpen = true
+      countProductView(product?.id)
     },
     close() {
       this.isOpen = false

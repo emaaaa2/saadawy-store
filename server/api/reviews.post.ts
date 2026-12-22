@@ -39,5 +39,8 @@ export default defineEventHandler(async (event) => {
     throw internalError(error)
   }
 
+  // Emails the shop; the customer doesn't wait for it.
+  event.waitUntil(notifyNewReview(event, { customerName, location, rating, comment, productId }))
+
   return { success: true }
 })

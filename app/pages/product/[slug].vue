@@ -510,6 +510,10 @@ watch(product, (value) => {
   if (value) recentlyViewed.track(value)
 }, { immediate: true })
 
+onMounted(() => {
+  watch(() => product.value?.id, countProductView, { immediate: true })
+})
+
 const config = useRuntimeConfig()
 const siteUrl = config.public.siteUrl || 'https://saadawystore.com'
 

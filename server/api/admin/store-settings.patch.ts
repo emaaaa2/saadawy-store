@@ -6,7 +6,8 @@ const URL_FIELDS = ['mapUrl', 'facebookUrl', 'instagramUrl', 'tiktokUrl', 'whats
 export default defineEventHandler(async (event) => {
   const access = await requireAdmin(event, 'settings')
 
-  const settings = sanitizeStoreSettings(await readBody(event))
+  const body = await readBody(event)
+  const settings = sanitizeStoreSettings(body)
 
   for (const field of PHONE_FIELDS) {
     const digits = toWhatsAppNumber(settings[field])
@@ -26,6 +27,10 @@ export default defineEventHandler(async (event) => {
     throw adminError(400, 'welcomeCodeMissing', 'Add a coupon code for the welcome popup, or turn it off')
   }
 
+  if (settings.notifyEmail && !isEmailAddress(settings.notifyEmail)) {
+    throw adminError(400, 'invalidEmail', 'Enter a valid email address')
+  }
+
   const before = await getStoreSettings(event, { fresh: true })
   // Categories are edited on their own page (api/admin/categories); this page may hold an old copy.
   settings.categories = before.categories
@@ -37,6 +42,12 @@ export default defineEventHandler(async (event) => {
   settings.winnersPublic = before.winnersPublic
   settings.spinPickup = before.spinPickup
   settings.spinPickupAr = before.spinPickupAr
+  // A settings page opened before notifications were added doesn't send these; keep what's saved.
+  if (body?.notifyEmail === undefined) {
+    settings.notifyEmail = before.notifyEmail
+    settings.notifyOrders = before.notifyOrders
+    settings.notifyReviews = before.notifyReviews
+  }
   const updatedAt = new Date().toISOString()
   const { error } = await serverSupabaseServiceRole(event)
     .from('store_settings')

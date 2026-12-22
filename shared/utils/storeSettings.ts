@@ -125,6 +125,19 @@ export interface StoreSettings {
   subcategories: Partial<Record<string, Subcategory[]>>
   // The main categories' order, which are hidden, and the ones added in the dashboard (categoryListOf).
   categoryList: CategoryEntry[]
+  // Where the shop is emailed about new orders and reviews (server/utils/storeNotify.ts). Private:
+  // publicStoreSettings leaves these out of what the storefront gets.
+  notifyEmail: string
+  notifyOrders: boolean
+  notifyReviews: boolean
+}
+
+export const PRIVATE_SETTINGS = ['notifyEmail', 'notifyOrders', 'notifyReviews'] as const
+
+/** The settings any visitor may see. */
+export function publicStoreSettings(settings: StoreSettings) {
+  const hidden: readonly string[] = PRIVATE_SETTINGS
+  return Object.fromEntries(Object.entries(settings).filter(([key]) => !hidden.includes(key))) as Omit<StoreSettings, (typeof PRIVATE_SETTINGS)[number]>
 }
 
 export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
@@ -159,6 +172,9 @@ export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
   categories: {},
   subcategories: {},
   categoryList: [],
+  notifyEmail: '',
+  notifyOrders: true,
+  notifyReviews: true,
 }
 
 // Texts shown on the store in both languages: which field holds each language.
@@ -219,6 +235,8 @@ export function sanitizeStoreSettings(input: unknown): StoreSettings {
       if (typeof value === 'boolean') result.winnersPublic = value
     } else if (key === 'giftsPageEnabled') {
       if (typeof value === 'boolean') result.giftsPageEnabled = value
+    } else if (key === 'notifyOrders' || key === 'notifyReviews') {
+      if (typeof value === 'boolean') result[key] = value
     } else if (key === 'spinNewAccountDays') {
       const days = Math.floor(Number(value))
       if (Number.isFinite(days)) result.spinNewAccountDays = Math.min(Math.max(days, 0), 3650)

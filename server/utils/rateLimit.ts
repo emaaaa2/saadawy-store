@@ -13,6 +13,8 @@ const LIMITS = {
   review: [[5, 60 * 60]],
   newsletter: [[5, 60 * 60]],
   spin: [[15, 10 * 60]],
+  // High: many phones on the same mobile network share one address.
+  view: [[300, 10 * 60]],
 } satisfies Record<string, [number, number][]>
 
 let warned = false

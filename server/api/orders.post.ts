@@ -205,6 +205,7 @@ export default defineEventHandler(async (event) => {
 
   const status = body.paymentMethod === 'card' ? 'awaiting_payment' : 'pending'
   let orderNumber = ''
+  let orderId = ''
 
   // Random numbers can't repeat the way a clock-based one does; on the rare clash, pick another.
   for (let attempt = 0; attempt < 5 && !orderNumber; attempt++) {
@@ -212,7 +213,7 @@ export default defineEventHandler(async (event) => {
     const { data: taken } = await client.from('orders').select('id').eq('order_number', candidate).limit(1)
     if (taken?.length) continue
 
-    const { error } = await client
+    const { data: created, error } = await client
       .from('orders')
       .insert({
         order_number: candidate,
@@ -229,6 +230,8 @@ export default defineEventHandler(async (event) => {
         status,
         ...(customer?.sub ? { user_id: customer.sub } : {})
       })
+      .select('id')
+      .single()
 
     // 23505: another order got the same number at the same moment (unique index on order_number).
     if (error?.code === '23505') continue
@@ -237,12 +240,29 @@ export default defineEventHandler(async (event) => {
       throw internalError(error)
     }
     orderNumber = candidate
+    orderId = created.id
   }
 
   if (!orderNumber) {
     await undo()
     throw createError({ statusCode: 500, statusMessage: 'Could not create an order number' })
   }
+
+  // Emails the shop. The customer doesn't wait for it, and it can't fail their order.
+  event.waitUntil(notifyNewOrder(event, settings, {
+    id: orderId,
+    orderNumber,
+    customerName,
+    phone,
+    governorate,
+    address,
+    paymentMethod: body.paymentMethod,
+    items: verifiedItems,
+    discount,
+    couponCode,
+    shippingFee,
+    total,
+  }))
 
   return {
     order: {

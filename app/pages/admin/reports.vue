@@ -1,7 +1,7 @@
 <template>
   <div>
     <AdminPageHeader :title="$t('admin.reports.metaTitle')" :description="$t('admin.reports.description')">
-      <button type="button" class="adm-btn adm-btn-secondary" :disabled="pending" @click="refresh()">
+      <button type="button" class="adm-btn adm-btn-secondary" :disabled="pending" @click="refreshAll">
         <Icon name="mdi:refresh" class="text-base" :class="{ 'animate-spin': pending }" />
         {{ $t('admin.common.refresh') }}
       </button>
@@ -132,6 +132,8 @@
           </table>
         </div>
       </section>
+
+      <AdminViewedNotBought ref="viewed" class="mt-6" />
     </template>
   </div>
 </template>
@@ -148,6 +150,11 @@ useSeoMeta({ title: () => t('admin.reports.metaTitle'), robots: 'noindex' })
 const { can } = useAdminAccess()
 const { data: r, error, pending, refresh } = await useFetch('/api/admin/reports')
 const hovered = ref(null)
+const viewed = ref(null)
+function refreshAll() {
+  refresh()
+  viewed.value?.refresh()
+}
 
 const maxDay = computed(() => Math.max(...(r.value?.last30Days ?? []).map((d) => d.revenue), 1))
 const monthTotal = computed(() => (r.value?.last30Days ?? []).reduce((sum, d) => sum + d.revenue, 0))

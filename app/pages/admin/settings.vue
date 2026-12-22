@@ -39,6 +39,35 @@
 
       <section class="adm-card">
         <div class="adm-card-header">
+          <div>
+            <h2 class="adm-card-title">{{ $t('admin.settings.notifications') }}</h2>
+            <p class="text-xs text-stone-500 mt-0.5">{{ $t('admin.settings.notificationsHint') }}</p>
+          </div>
+          <Icon name="mdi:bell-outline" class="text-2xl text-stone-400" />
+        </div>
+        <div class="p-5">
+          <label for="notify-email" class="adm-label">{{ $t('admin.settings.notifyEmail') }}</label>
+          <div class="flex flex-wrap gap-2">
+            <input id="notify-email" v-model.trim="form.notifyEmail" type="email" dir="ltr" maxlength="200" placeholder="name@gmail.com" class="adm-input flex-1 min-w-[14rem] rtl:text-right" />
+            <button type="button" class="adm-btn adm-btn-secondary" :disabled="!form.notifyEmail || isTesting" @click="sendTest">
+              {{ isTesting ? $t('admin.settings.sendingTest') : $t('admin.settings.sendTest') }}
+            </button>
+          </div>
+          <p class="adm-hint">{{ $t('admin.settings.notifyEmailHint') }}</p>
+        </div>
+        <div v-if="form.notifyEmail" class="divide-y divide-stone-200 border-t border-stone-200">
+          <div v-for="field in ['notifyOrders', 'notifyReviews']" :key="field" class="flex items-center gap-4 px-5 py-3.5">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-stone-800">{{ $t(`admin.settings.${field}`) }}</p>
+              <p class="text-xs text-stone-500">{{ $t(`admin.settings.${field}Hint`) }}</p>
+            </div>
+            <AdminToggle v-model="form[field]" :aria-label="$t(`admin.settings.${field}`)" />
+          </div>
+        </div>
+      </section>
+
+      <section class="adm-card">
+        <div class="adm-card-header">
           <h2 class="adm-card-title">{{ $t('admin.settings.paymentMethods') }}</h2>
         </div>
         <div class="divide-y divide-stone-200">
@@ -298,6 +327,20 @@ async function handleSave() {
     toast.error(adminErrorMessage(err))
   } finally {
     isSaving.value = false
+  }
+}
+
+const isTesting = ref(false)
+async function sendTest() {
+  const email = form.value.notifyEmail
+  isTesting.value = true
+  try {
+    await $fetch('/api/admin/store-settings/test-notification', { method: 'POST', body: { email } })
+    toast.show(t('admin.settings.testSent', { email }))
+  } catch (err) {
+    toast.error(adminErrorMessage(err))
+  } finally {
+    isTesting.value = false
   }
 }
 
