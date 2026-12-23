@@ -24,6 +24,7 @@ export default {
     customerService: 'Customer Service',
     aboutUs: 'About Us',
     contact: 'Contact',
+    feedback: 'Suggestions & Complaints',
     returns: 'Returns & Exchanges',
     chatWhatsApp: 'Chat on WhatsApp',
     whatsappChannel: 'Follow our WhatsApp offers channel',

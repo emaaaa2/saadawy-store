@@ -24,6 +24,7 @@ export default {
     customerService: 'خدمة العملاء',
     aboutUs: 'من نحن',
     contact: 'تواصل معنا',
+    feedback: 'الاقتراحات والشكاوي',
     returns: 'الاستبدال والاسترجاع',
     chatWhatsApp: 'كلمنا على واتساب',
     whatsappChannel: 'تابع قناة العروض على واتساب',

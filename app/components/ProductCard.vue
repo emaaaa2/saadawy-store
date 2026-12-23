@@ -63,8 +63,15 @@
         </span>
       </template>
 
+      <!-- Stock 0: the product stays on the store with its photo, marked sold out. -->
+      <div v-if="soldOut" class="absolute inset-0 flex items-center justify-center bg-surface/40 pointer-events-none">
+        <span class="px-4 py-1.5 rounded-full bg-ink/80 text-beige text-sm font-bold tracking-wide shadow-md">
+          {{ $t('common.soldOut') }}
+        </span>
+      </div>
+
       <span
-        v-if="shownBadge"
+        v-if="shownBadge && !soldOut"
         class="absolute top-2 start-2 text-xs font-bold px-2 py-1 rounded-full"
         :class="badgeStyles[shownBadge] ?? 'bg-olive text-beige'"
       >
@@ -147,6 +154,13 @@
         >
           <Icon name="mdi:palette-swatch-outline" class="text-sm" />
         </span>
+        <span
+          v-else-if="soldOut"
+          class="w-7 h-7 shrink-0 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center"
+          :title="$t('common.soldOut')"
+        >
+          <Icon name="mdi:cart-off" class="text-sm" />
+        </span>
         <button
           v-else
           class="w-7 h-7 shrink-0 rounded-full bg-olive text-beige flex items-center justify-center hover:bg-gold transition"
@@ -224,6 +238,8 @@ function onLinkClick(event) {
   event.preventDefault()
   event.stopPropagation()
 }
+
+const soldOut = computed(() => props.product.stock != null && Number(props.product.stock) < 1)
 
 const shownBadge = computed(() => props.badge || props.product.badge || '')
 

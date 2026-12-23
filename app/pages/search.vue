@@ -1,5 +1,6 @@
 <template>
   <div class="px-6 py-phi-3 max-w-6xl mx-auto">
+    <BetaNotice />
     <div class="mb-phi-3">
       <p class="text-sm text-gold font-semibold uppercase tracking-wide mb-2">
         {{ $t('listing.search.eyebrow') }}

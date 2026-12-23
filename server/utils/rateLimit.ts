@@ -11,6 +11,7 @@ const LIMITS = {
   track: [[20, 10 * 60]],
   paymentProof: [[10, 10 * 60]],
   review: [[5, 60 * 60]],
+  feedback: [[5, 60 * 60], [15, 24 * 60 * 60]],
   newsletter: [[5, 60 * 60]],
   spin: [[15, 10 * 60]],
   // High: many phones on the same mobile network share one address.

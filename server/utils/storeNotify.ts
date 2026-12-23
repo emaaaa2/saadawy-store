@@ -124,6 +124,31 @@ export async function notifySpinWin(event: H3Event, win: { name: string; phone?:
   }
 }
 
+/** A message from the suggestions and complaints form. Unlike the others, this throws: the message
+ * isn't kept anywhere else, so the customer is told when it didn't reach the shop. */
+export async function notifyFeedback(settings: StoreSettings, feedback: { kind: string; name: string; phone: string; message: string; page: string }) {
+  if (!settings.notifyEmail) throw new Error('No notification email in Store settings')
+  const kind = FEEDBACK_KINDS[feedback.kind] ?? feedback.kind
+  await sendEmail(settings.notifyEmail, null, {
+    subject: `${kind} من الموقع${feedback.name ? ` – ${feedback.name}` : ''}`,
+    html: layout(`${kind} من الموقع`, `
+      ${details([
+        ['النوع', kind],
+        ...(feedback.name ? [['الاسم', feedback.name] as Row] : []),
+        ...(feedback.phone ? [['الموبايل', feedback.phone, 'ltr'] as Row] : []),
+        ...(feedback.page ? [['من صفحة', feedback.page, 'ltr'] as Row] : []),
+      ])}
+      <div dir="auto" style="margin:16px 0;padding:12px 16px;background:#f6f5f2;border-radius:8px;white-space:pre-line;">${escapeHtml(feedback.message)}</div>
+      ${feedback.phone ? '<p style="color:#666;font-size:13px;">تقدر ترد عليه على الموبايل اللي كتبه.</p>' : '<p style="color:#666;font-size:13px;">ماكتبش رقم موبايل.</p>'}`),
+  })
+}
+
+const FEEDBACK_KINDS: Record<string, string> = {
+  suggestion: 'اقتراح',
+  complaint: 'شكوى',
+  problem: 'مشكلة في الموقع',
+}
+
 /** The dashboard's "send a test" button. Unlike the others, this throws so the reason can be shown. */
 export async function sendTestNotification(to: string) {
   await sendEmail(to, null, {

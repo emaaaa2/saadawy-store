@@ -1,5 +1,6 @@
 <template>
   <div class="px-6 py-phi-3 max-w-6xl mx-auto">
+    <BetaNotice />
     <div v-if="pending" class="grid md:grid-cols-2 gap-phi-3">
       <div class="aspect-square bg-ink/5 rounded-2xl animate-pulse"></div>
       <div class="space-y-4">

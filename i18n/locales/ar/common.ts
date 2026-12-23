@@ -10,6 +10,7 @@ export default {
   shopNow: 'تسوق الآن',
   addToCart: 'أضف للسلة',
   outOfStock: 'غير متوفر',
+  soldOut: 'Sold out',
   inStock: 'متوفر',
   onlyLeft: 'باقي {count} بس!',
   addToWishlist: 'أضف للمفضلة',
@@ -26,6 +27,11 @@ export default {
   home: 'الرئيسية',
   reviewsCount: '({count})',
   language: 'اللغة',
+  betaNotice: {
+    title: 'ملحوظة مهمة:',
+    text: 'الموقع لسه تحت الإنشاء والتطوير. لو قابلتك أي مشكلة أو عطل، بلّغنا في',
+    link: 'صندوق الاقتراحات والشكاوي',
+  },
   theme: {
     dark: 'الوضع الداكن',
     darkShort: 'داكن',

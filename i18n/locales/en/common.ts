@@ -10,6 +10,7 @@ export default {
   shopNow: 'Shop Now',
   addToCart: 'Add to Cart',
   outOfStock: 'Out of Stock',
+  soldOut: 'Sold out',
   inStock: 'In Stock',
   onlyLeft: 'Only {count} left!',
   addToWishlist: 'Add to wishlist',
@@ -26,6 +27,11 @@ export default {
   home: 'Home',
   reviewsCount: '({count})',
   language: 'Language',
+  betaNotice: {
+    title: 'Please note:',
+    text: 'the website is still under construction. If you run into any problem or error, let us know in the',
+    link: 'suggestions and complaints box',
+  },
   theme: {
     dark: 'Dark mode',
     // Short button labels: the mode the button switches to.

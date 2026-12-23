@@ -28,6 +28,7 @@
             <li><NuxtLink to="/about" class="hover:text-gold transition">{{ $t('nav.footer.aboutUs') }}</NuxtLink></li>
             <li><NuxtLink to="/track-order" class="hover:text-gold transition">{{ $t('nav.trackOrder') }}</NuxtLink></li>
             <li><NuxtLink to="/contact" class="hover:text-gold transition">{{ $t('nav.footer.contact') }}</NuxtLink></li>
+            <li><NuxtLink to="/feedback" class="hover:text-gold transition">{{ $t('nav.footer.feedback') }}</NuxtLink></li>
             <li><NuxtLink to="/wishlist" class="hover:text-gold transition">{{ $t('nav.wishlist') }}</NuxtLink></li>
             <li><NuxtLink to="/returns" class="hover:text-gold transition">{{ $t('nav.footer.returns') }}</NuxtLink></li>
             <li>
