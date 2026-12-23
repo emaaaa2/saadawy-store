@@ -75,6 +75,7 @@ const isOpen = useState('admin-nav-open', () => false)
 const badgeTone = {
   orders: 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400',
   reviews: 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400',
+  feedback: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400',
 }
 
 const groups = computed(() => {

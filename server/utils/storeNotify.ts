@@ -22,6 +22,7 @@ interface OrderNotice {
   phone: string
   governorate: string
   address: string
+  notes?: string
   paymentMethod: string
   items: { name: string; sku?: string | null; quantity: number; price: number; sale_price?: number | null }[]
   discount: number
@@ -60,6 +61,7 @@ export async function notifyNewOrder(event: H3Event, settings: StoreSettings, or
         ['العنوان', order.address],
         ['الدفع', PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod],
       ])}
+      ${order.notes ? `<div dir="auto" style="margin:16px 0 0;padding:12px 16px;background:#fff7e0;border-radius:8px;white-space:pre-line;"><strong>ملاحظات العميل:</strong> ${escapeHtml(order.notes)}</div>` : ''}
       <table style="width:100%;border-collapse:collapse;margin:16px 0;">${items}</table>
       ${details([
         ...(order.discount > 0 ? [['الخصم', `${money(order.discount)}${order.couponCode ? ` (${order.couponCode})` : ''}`] as Row] : []),
@@ -124,8 +126,8 @@ export async function notifySpinWin(event: H3Event, win: { name: string; phone?:
   }
 }
 
-/** A message from the suggestions and complaints form. Unlike the others, this throws: the message
- * isn't kept anywhere else, so the customer is told when it didn't reach the shop. */
+/** A message from the suggestions and complaints form. Unlike the others, this throws: when the
+ * message couldn't be saved, the email is its only copy and the customer is told it didn't go. */
 export async function notifyFeedback(settings: StoreSettings, feedback: { kind: string; name: string; phone: string; message: string; page: string }) {
   if (!settings.notifyEmail) throw new Error('No notification email in Store settings')
   const kind = FEEDBACK_KINDS[feedback.kind] ?? feedback.kind
@@ -139,7 +141,8 @@ export async function notifyFeedback(settings: StoreSettings, feedback: { kind: 
         ...(feedback.page ? [['من صفحة', feedback.page, 'ltr'] as Row] : []),
       ])}
       <div dir="auto" style="margin:16px 0;padding:12px 16px;background:#f6f5f2;border-radius:8px;white-space:pre-line;">${escapeHtml(feedback.message)}</div>
-      ${feedback.phone ? '<p style="color:#666;font-size:13px;">تقدر ترد عليه على الموبايل اللي كتبه.</p>' : '<p style="color:#666;font-size:13px;">ماكتبش رقم موبايل.</p>'}`),
+      ${feedback.phone ? '<p style="color:#666;font-size:13px;">تقدر ترد عليه على الموبايل اللي كتبه.</p>' : '<p style="color:#666;font-size:13px;">ماكتبش رقم موبايل.</p>'}
+      ${button('/admin/feedback', 'افتح الاقتراحات والشكاوي')}`),
   })
 }
 

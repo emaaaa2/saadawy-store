@@ -306,6 +306,11 @@
             <Icon name="mdi:map-marker-outline" class="text-base shrink-0 mt-0.5 text-stone-400" />
             <p dir="auto">{{ activeOrder.governorate ? `${governorateLabel(activeOrder.governorate)} — ` : '' }}{{ activeOrder.address }}</p>
           </div>
+          <!-- The customer's notes from checkout (e.g. the colour or scent they want). -->
+          <div v-if="activeOrder.notes" class="flex gap-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-amber-900 dark:text-amber-200">
+            <Icon name="mdi:note-text-outline" class="text-base shrink-0 mt-0.5" />
+            <p dir="auto" class="whitespace-pre-line"><span class="font-semibold">{{ $t('admin.orders.notes') }}:</span> {{ activeOrder.notes }}</p>
+          </div>
           <div class="flex flex-wrap gap-2 pt-1">
             <a :href="`https://wa.me/${toWhatsAppNumber(activeOrder.phone)}`" target="_blank" rel="noopener" class="adm-btn adm-btn-secondary adm-btn-sm">
               <Icon name="mdi:whatsapp" class="text-base text-[#25D366]" />
@@ -480,6 +485,7 @@ async function copyOrder(order) {
     t('admin.orders.copyText.order', { number: order.order_number }),
     `${order.customer_name} — ${order.phone}`,
     `${order.governorate ? `${governorateLabel(order.governorate)} — ` : ''}${order.address}`,
+    ...(order.notes ? [`${t('admin.orders.notes')}: ${order.notes}`] : []),
     '',
     ...order.items.map((item) => `${item.name} × ${item.quantity}`),
     '',

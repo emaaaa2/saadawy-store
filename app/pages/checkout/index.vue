@@ -195,6 +195,27 @@
         </div>
       </div>
 
+      <!-- Notes on the order: mostly the colour or scent the customer wants, for products that don't
+           have their colours on the website yet. Shown to the shop in the order email and dashboard. -->
+      <div>
+        <label for="checkout-notes" class="block text-sm font-medium text-ink mb-1">
+          {{ $t('checkout.notes.label') }} <span class="text-taupe font-normal">{{ $t('checkout.notes.optional') }}</span>
+        </label>
+        <textarea
+          id="checkout-notes"
+          v-model="form.notes"
+          dir="auto"
+          rows="3"
+          maxlength="500"
+          :placeholder="$t('checkout.notes.placeholder')"
+          class="w-full border border-ink/20 rounded-lg px-4 py-2.5 outline-none focus:border-gold bg-surface text-ink"
+        ></textarea>
+        <p class="flex items-center gap-1 text-xs text-taupe mt-1">
+          <Icon name="mdi:palette-outline" class="text-sm text-gold shrink-0" />
+          {{ $t('checkout.notes.hint') }}
+        </p>
+      </div>
+
       <div>
         <span class="block text-sm font-medium text-ink mb-2"
           >{{ $t('checkout.paymentMethod') }}</span
@@ -319,6 +340,7 @@ const form = ref({
   building: "",
   floor: "",
   apartment: "",
+  notes: "",
   paymentMethod: "",
 });
 
@@ -506,6 +528,7 @@ async function handleSubmit() {
         governorate: form.value.governorate,
         address: addressParts(),
         paymentMethod: form.value.paymentMethod,
+        notes: form.value.notes.trim() || undefined,
         items: cart.items,
         total: cart.subtotal,
         couponCode: appliedCoupon.value?.code || undefined

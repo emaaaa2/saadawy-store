@@ -226,6 +226,12 @@
             {{ $t('common.addToCart') }}
           </button>
         </div>
+        <!-- Products whose colours / scents aren't on the website yet: the customer writes the one
+             they want in the order notes at checkout. -->
+        <p v-if="!variants.length && available > 0" class="flex items-start gap-1.5 mt-3 text-xs text-taupe">
+          <Icon name="mdi:palette-outline" class="text-sm text-gold shrink-0 mt-px" />
+          {{ $t('product.notesHint') }}
+        </p>
 
         <ul class="mt-6 pt-5 border-t border-ink/10 space-y-2.5 text-sm text-ink/80">
           <li v-if="storeSettings.paymentMethods.cash_on_delivery" class="flex items-center gap-2.5">

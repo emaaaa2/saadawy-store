@@ -14,6 +14,7 @@ export default {
     required: 'Please choose a colour or shade first',
   },
   notFound: 'Product not found',
+  notesHint: 'Need a specific colour or scent? Write it in the order notes at checkout.',
   brand: 'Brand:',
   howToUse: 'Ingredients / How to Use',
   readMore: 'Read more',

@@ -1,6 +1,12 @@
 // Checkout, order success and order tracking.
 export default {
   title: 'Checkout',
+  notes: {
+    label: 'Order notes',
+    optional: '(optional)',
+    placeholder: 'For example: the mascara in black, the perfume in vanilla',
+    hint: 'Write the colour or scent you need in the notes',
+  },
   empty: 'Your cart is empty',
   continueShopping: 'Continue shopping',
   signedInAs: 'Signed in as {email} — this order will be saved to your account.',

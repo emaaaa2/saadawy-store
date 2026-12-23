@@ -1,6 +1,12 @@
 // Checkout, order success and order tracking.
 export default {
   title: 'إتمام الطلب',
+  notes: {
+    label: 'ملاحظات على الطلب',
+    optional: '(اختياري)',
+    placeholder: 'مثال: الماسكارا باللون الأسود، والبرفان بريحة الفانيليا',
+    hint: 'اكتب اللون أو الريحة اللي محتاجها في الملاحظات',
+  },
   empty: 'السلة فاضية',
   continueShopping: 'كمّل تسوق',
   signedInAs: 'أنت داخل بـ {email} — الطلب ده هيتحفظ في حسابك.',

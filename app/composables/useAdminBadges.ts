@@ -1,6 +1,6 @@
 // Counts shown next to sidebar links (pending orders, reviews to approve).
 export function useAdminBadges() {
-  const badges = useState('admin-badges', () => ({ orders: 0, reviews: 0 }))
+  const badges = useState('admin-badges', () => ({ orders: 0, reviews: 0, feedback: 0 }))
 
   async function refresh() {
     try {

@@ -5,6 +5,7 @@ export const ADMIN_SECTIONS = [
   { permission: 'coupons', label: 'Coupons', path: '/admin/coupons', icon: 'mdi:ticket-percent-outline', group: 'Sales' },
   { permission: 'products', label: 'Products', path: '/admin/products', icon: 'mdi:package-variant-closed', group: 'Catalog' },
   { permission: 'reviews', label: 'Reviews', path: '/admin/reviews', icon: 'mdi:star-outline', group: 'Catalog' },
+  { permission: 'feedback', label: 'Suggestions & complaints', path: '/admin/feedback', icon: 'mdi:message-text-outline', group: 'Catalog' },
   { permission: 'newsletter', label: 'Newsletter', path: '/admin/newsletter', icon: 'mdi:email-outline', group: 'Marketing' },
   { permission: 'spin', label: 'Gift wheel', path: '/admin/spin', icon: 'mdi:ferris-wheel', group: 'Marketing' },
   { permission: 'shipping', label: 'Shipping', path: '/admin/shipping', icon: 'mdi:truck-outline', group: 'Settings' },

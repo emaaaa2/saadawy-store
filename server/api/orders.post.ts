@@ -203,6 +203,12 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // The customer's notes (e.g. the colour or scent they want). Optional.
+  const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 500) : ''
+  // Until supabase_add_order_notes.sql is run there's no notes column: the notes then go at the end
+  // of the address, so the shop still sees them.
+  let notesColumn = true
+
   const status = body.paymentMethod === 'card' ? 'awaiting_payment' : 'pending'
   let orderNumber = ''
   let orderId = ''
@@ -220,7 +226,8 @@ export default defineEventHandler(async (event) => {
         customer_name: customerName,
         phone,
         governorate,
-        address,
+        address: notes && !notesColumn ? `${address}\nملاحظات: ${notes}` : address,
+        ...(notes && notesColumn ? { notes } : {}),
         payment_method: body.paymentMethod,
         items: verifiedItems,
         total,
@@ -235,6 +242,12 @@ export default defineEventHandler(async (event) => {
 
     // 23505: another order got the same number at the same moment (unique index on order_number).
     if (error?.code === '23505') continue
+    // PGRST204 / 42703: no notes column yet (see above); try again with the notes in the address.
+    if ((error?.code === 'PGRST204' || error?.code === '42703') && notesColumn && error.message.includes('notes')) {
+      notesColumn = false
+      attempt--
+      continue
+    }
     if (error) {
       await undo()
       throw internalError(error)
@@ -256,6 +269,7 @@ export default defineEventHandler(async (event) => {
     phone,
     governorate,
     address,
+    notes,
     paymentMethod: body.paymentMethod,
     items: verifiedItems,
     discount,
