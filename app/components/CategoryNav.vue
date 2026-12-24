@@ -110,7 +110,7 @@
 
 <script setup>
 const { categoryName, subcategoryLabel } = useLang();
-const subcategoriesOf = useSubcategories();
+const subcategoriesOf = useStoreSubcategories();
 const storeCategories = useStoreCategories();
 const categories = computed(() =>
   storeCategories.value.map((cat) => ({ ...cat, subcategories: subcategoriesOf(cat.slug) })),

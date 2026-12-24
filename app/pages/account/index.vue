@@ -141,6 +141,7 @@
           <span class="text-taupe">
             {{ order.shipping_fee ? $t('pages.account.shipping', { amount: price(order.shipping_fee) }) : $t('pages.account.freeShipping') }}
             <template v-if="order.discount"> · {{ $t('pages.account.saved', { amount: price(order.discount) }) }}</template>
+            <template v-if="order.voucher_amount"> · {{ $t('pages.account.voucher', { amount: price(order.voucher_amount) }) }}</template>
           </span>
           <span class="font-bold text-ink tabular-nums">{{ price(order.total) }}</span>
         </div>

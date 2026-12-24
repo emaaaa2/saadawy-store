@@ -70,6 +70,7 @@ export async function changeOrderStatus(event: H3Event, order: AdminOrder, statu
 
   if (error || !data?.length) {
     if (reopening) await returnToStock(client, order.items)
+    if (isVoucherUnavailable(error)) throw adminError(409, 'voucherUnavailable', 'The voucher that paid for this order can no longer be used')
     throw error
       ? createError({ statusCode: 500, statusMessage: error.message })
       : adminError(409, 'orderChanged', 'This order was just changed by someone else. Refresh and try again.')

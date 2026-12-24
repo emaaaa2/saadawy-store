@@ -41,7 +41,7 @@ export default defineCachedEventHandler(async (event) => {
     .or(SHOWN_IN_STORE) // products without a photo are hidden from the store
 
   if (category) {
-    dbQuery = dbQuery.eq('category', category)
+    dbQuery = inStoreCategory(dbQuery, await getStoreSettings(event), category)
   }
 
   if (search && searchTerm(search)) {

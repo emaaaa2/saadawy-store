@@ -214,6 +214,10 @@
             <dt>{{ $t('admin.orders.shipping') }}</dt>
             <dd>{{ activeOrder.shipping_fee ? formatMoney(activeOrder.shipping_fee) : $t('admin.common.free') }}</dd>
           </div>
+          <div v-if="activeOrder.voucher_code" class="flex justify-between text-stone-600">
+            <dt>{{ $t('admin.orders.voucher') }} <span dir="ltr" class="font-mono text-xs">({{ activeOrder.voucher_code }})</span></dt>
+            <dd>− {{ formatMoney(activeOrder.voucher_amount) }}</dd>
+          </div>
           <div class="flex justify-between font-semibold text-stone-800 text-base pt-1.5 border-t border-stone-200">
             <dt>{{ $t('admin.orders.total') }}</dt>
             <dd>{{ formatMoney(activeOrder.total) }}</dd>

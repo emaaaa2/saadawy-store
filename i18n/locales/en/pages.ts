@@ -50,6 +50,7 @@ export default {
     shipping: 'Shipping {amount}',
     freeShipping: 'Free shipping',
     saved: 'Saved {amount}',
+    voucher: '{amount} paid by voucher',
     payment: {
       cash_on_delivery: 'Cash on Delivery',
       bank_transfer: 'Wallet / InstaPay',

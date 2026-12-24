@@ -72,6 +72,47 @@
           {{ $t('checkout.couponApplied', { code: appliedCoupon.code, amount: price(appliedCoupon.discount) }) }}
         </p>
 
+        <!-- A purchase voucher from the shop (SV-XXXX-XXXX): works together with a coupon. -->
+        <div class="flex items-center gap-2 pt-3">
+          <input
+            id="checkout-voucher"
+            v-model="voucherCode"
+            type="text"
+            dir="ltr"
+            :placeholder="$t('checkout.voucher.placeholder')"
+            :aria-label="$t('checkout.voucher.placeholder')"
+            :disabled="!!appliedVoucher"
+            class="flex-1 min-w-0 border border-ink/20 rounded-lg px-3 py-2 outline-none focus:border-gold text-sm uppercase placeholder:normal-case rtl:text-right disabled:bg-ink/5 disabled:text-ink/50"
+            @keydown.enter.prevent="handleApplyVoucher"
+          />
+          <button
+            v-if="!appliedVoucher"
+            type="button"
+            :disabled="isApplyingVoucher || !voucherCode.trim()"
+            class="text-sm font-semibold text-ink px-4 py-2 rounded-lg border border-ink/20 hover:bg-ink/5 transition disabled:opacity-50 shrink-0"
+            @click="handleApplyVoucher"
+          >
+            {{ isApplyingVoucher ? "..." : $t('checkout.apply') }}
+          </button>
+          <button
+            v-else
+            type="button"
+            class="text-sm font-semibold text-red-500 px-4 py-2 rounded-lg border border-red-200 dark:border-red-500/30 hover:bg-red-50 dark:hover:bg-red-500/15 transition shrink-0"
+            @click="removeVoucher"
+          >
+            {{ $t('checkout.remove') }}
+          </button>
+        </div>
+        <p v-if="voucherError" class="text-xs text-red-500 mt-1">{{ voucherError }}</p>
+        <p v-if="appliedVoucher" class="text-xs text-sage mt-1">
+          {{ $t('checkout.voucher.applied', { amount: price(appliedVoucher.amount) }) }}
+        </p>
+        <!-- Only once the delivery fee is known: before that the leftover would look bigger than it is. -->
+        <p v-if="voucherLeftover > 0 && form.governorate" class="flex gap-1 text-xs text-ink mt-1" role="status">
+          <Icon name="mdi:alert-circle-outline" class="text-sm text-gold shrink-0 mt-px" />
+          {{ $t('checkout.voucher.leftover', { amount: price(voucherLeftover) }) }}
+        </p>
+
         <div v-if="appliedCoupon" class="flex justify-between pt-3 text-sm text-ink/70">
           <span>{{ $t('checkout.discount') }}</span>
           <span>- {{ price(appliedCoupon.discount) }}</span>
@@ -81,6 +122,10 @@
           <span>{{ shippingFee === 0 ? $t('checkout.free') : price(shippingFee) }}</span>
         </div>
         <p v-else class="text-xs text-taupe pt-3">{{ $t('checkout.pickGovernorateForShipping') }}</p>
+        <div v-if="voucherAmount" class="flex justify-between pt-3 text-sm text-ink/70">
+          <span>{{ $t('checkout.voucher.paid') }}</span>
+          <span>- {{ price(voucherAmount) }}</span>
+        </div>
         <div class="flex justify-between pt-3 font-bold text-ink">
           <span>{{ $t('checkout.total') }}</span>
           <span>{{ price(finalTotal) }}</span>
@@ -262,7 +307,7 @@
         <!-- Mobile wallet / InstaPay: where to send the money, and the screenshot (optional here,
              it can also be sent from the success page or on WhatsApp). -->
         <div
-          v-if="form.paymentMethod === 'bank_transfer'"
+          v-if="form.paymentMethod === 'bank_transfer' && finalTotal > 0"
           class="mt-3 rounded-2xl border-2 border-gold/60 bg-gold/10 p-4"
         >
           <h3 class="flex items-center gap-2 font-bold text-ink mb-2">
@@ -411,8 +456,16 @@ const shippingFee = computed(() => {
   return estimateShipping(form.value.governorate, afterDiscount.value, shippingSettings.value, form.value.area) ?? 0;
 });
 
+// Purchase voucher: pays like money, after the coupon and for the delivery fee too (the server works it out the same way).
+const voucherCode = ref("");
+const appliedVoucher = ref(null);
+const voucherError = ref("");
+const isApplyingVoucher = ref(false);
+const voucherAmount = computed(() => (appliedVoucher.value ? voucherPays(appliedVoucher.value.amount, afterDiscount.value + shippingFee.value) : 0));
+const voucherLeftover = computed(() => (appliedVoucher.value ? appliedVoucher.value.amount - voucherAmount.value : 0));
+
 const finalTotal = computed(() => {
-  return afterDiscount.value + shippingFee.value;
+  return Math.round((afterDiscount.value + shippingFee.value - voucherAmount.value) * 100) / 100;
 });
 
 onMounted(async () => {
@@ -440,8 +493,34 @@ onMounted(async () => {
   }
 });
 
+async function handleApplyVoucher() {
+  if (!voucherCode.value.trim() || isApplyingVoucher.value) return;
+  voucherError.value = "";
+  isApplyingVoucher.value = true;
+  try {
+    appliedVoucher.value = await $fetch("/api/vouchers/validate", { method: "POST", body: { code: voucherCode.value } });
+    voucherCode.value = appliedVoucher.value.code;
+  } catch (error) {
+    voucherError.value = apiErrorMessage(error, t);
+  } finally {
+    isApplyingVoucher.value = false;
+  }
+}
+
+function removeVoucher() {
+  appliedVoucher.value = null;
+  voucherCode.value = "";
+  voucherError.value = "";
+}
+
 async function handleApplyCoupon() {
   couponError.value = "";
+  // A voucher typed in the coupon box goes to its own box.
+  if (looksLikeVoucher(couponCode.value) && !appliedVoucher.value) {
+    voucherCode.value = couponCode.value;
+    couponCode.value = "";
+    return handleApplyVoucher();
+  }
   isApplyingCoupon.value = true;
 
   try {
@@ -481,6 +560,7 @@ function saveLastOrder(order, extra = {}) {
     paymentMethod: form.value.paymentMethod,
     items: cart.items,
     discount: appliedCoupon.value?.discount || 0,
+    voucherAmount: order.voucher_amount || 0,
     shippingFee: form.value.governorate ? shippingFee.value : null,
     total: order.total,
     ...extra
@@ -517,6 +597,14 @@ async function handleSubmit() {
     return
   }
 
+  // A voucher typed but never applied: apply it and show the new total before anything is ordered.
+  if (voucherCode.value.trim() && !appliedVoucher.value) {
+    await handleApplyVoucher()
+    document.getElementById('checkout-voucher')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (appliedVoucher.value) toast.success(t('checkout.voucher.review'))
+    return
+  }
+
   isSubmitting.value = true
 
   try {
@@ -531,7 +619,8 @@ async function handleSubmit() {
         notes: form.value.notes.trim() || undefined,
         items: cart.items,
         total: cart.subtotal,
-        couponCode: appliedCoupon.value?.code || undefined
+        couponCode: appliedCoupon.value?.code || undefined,
+        voucherCode: appliedVoucher.value?.code || undefined
       }
     })
     rememberAddress()
@@ -561,7 +650,7 @@ async function handleSubmit() {
     // Cash on delivery / mobile wallet / InstaPay: the success page shows the order and,
     // for transfers, where to pay and a place to send the screenshot if it wasn't sent here.
     let proofSent = false
-    if (form.value.paymentMethod === 'bank_transfer' && proofFile.value) {
+    if (form.value.paymentMethod === 'bank_transfer' && proofFile.value && order.total > 0) {
       try {
         await uploadPaymentProof({ orderNumber: order.order_number, phone: form.value.phone, file: proofFile.value, channel: proofChannel.value, sender: proofSender.value, amount: proofAmount.value })
         proofSent = true
@@ -578,6 +667,11 @@ async function handleSubmit() {
       query: { placed: 'true', order: order.order_number, method: form.value.paymentMethod }
     })
   } catch (error) {
+    // The voucher was used somewhere else meanwhile: take it off, so the total shown is the real one.
+    if (String(error?.data?.data?.code ?? '').startsWith('voucher')) {
+      removeVoucher()
+      voucherError.value = apiErrorMessage(error, t)
+    }
     toast.error(apiErrorMessage(error, t))
     console.error(error)
   } finally {

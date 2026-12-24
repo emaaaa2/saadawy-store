@@ -6,7 +6,7 @@
         <Icon name="mdi:check-circle" class="text-6xl text-sage mb-3" />
         <h1 class="text-2xl font-bold text-ink mb-2">{{ $t('checkout.success.placedTitle') }}</h1>
         <p class="text-taupe">
-          {{ isTransfer ? $t('checkout.success.transferText') : $t('checkout.success.codText') }}
+          {{ isTransfer ? $t('checkout.success.transferText') : paidByVoucher ? $t('checkout.success.voucherText') : $t('checkout.success.codText') }}
         </p>
       </div>
 
@@ -134,11 +134,15 @@
           <span>{{ $t('checkout.shipping') }}</span>
           <span>{{ order.shippingFee === 0 ? $t('checkout.free') : price(order.shippingFee) }}</span>
         </div>
+        <div v-if="order.voucherAmount" class="flex justify-between pt-3 text-sm text-ink/70">
+          <span>{{ $t('checkout.voucher.paid') }}</span>
+          <span>- {{ price(order.voucherAmount) }}</span>
+        </div>
         <div class="flex justify-between pt-3 font-bold text-ink">
           <span>{{ $t('checkout.total') }}</span>
           <span>{{ price(order.total) }}</span>
         </div>
-        <p class="text-xs text-taupe pt-3">
+        <p v-if="!paidByVoucher" class="text-xs text-taupe pt-3">
           {{ $t('checkout.success.paymentLine', { method: $t(`checkout.payment.${paymentMethod}`) }) }}
         </p>
       </div>
@@ -240,7 +244,9 @@ const orderNumber = computed(() => order.value?.orderNumber || String(route.quer
 // The track page fills in the number (and this device's phone for it) and looks the order up.
 const trackLink = computed(() => (orderNumber.value ? { path: '/track-order', query: { order: orderNumber.value } } : '/track-order'))
 const paymentMethod = computed(() => order.value?.paymentMethod || String(route.query.method || 'cash_on_delivery'))
-const isTransfer = computed(() => paymentMethod.value === 'bank_transfer')
+// Nothing left to pay when a voucher covered the whole order.
+const paidByVoucher = computed(() => Boolean(order.value?.voucherAmount) && order.value.total === 0)
+const isTransfer = computed(() => paymentMethod.value === 'bank_transfer' && !paidByVoucher.value)
 
 const transferAccounts = useTransferAccounts()
 

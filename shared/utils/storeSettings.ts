@@ -288,7 +288,10 @@ export function sanitizeSubcategories(input: unknown): StoreSettings['subcategor
       const label = text(v.label)
       if (!value || seen.has(value) || (!labelAr && !label)) continue
       seen.add(value)
-      clean.push({ value, label, labelAr })
+      const alsoIn = (Array.isArray(v.alsoIn) ? [...new Set(v.alsoIn)] : [])
+        .filter((other): other is string => typeof other === 'string' && other !== slug && CATEGORY_SLUG_PATTERN.test(other))
+        .slice(0, MAX_CATEGORIES)
+      clean.push({ value, label, labelAr, ...(alsoIn.length ? { alsoIn } : {}) })
     }
     result[slug] = clean
   }

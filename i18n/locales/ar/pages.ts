@@ -50,6 +50,7 @@ export default {
     shipping: 'الشحن {amount}',
     freeShipping: 'شحن مجاني',
     saved: 'وفرت {amount}',
+    voucher: 'مدفوع بقسيمة {amount}',
     payment: {
       cash_on_delivery: 'كاش عند الاستلام',
       bank_transfer: 'محفظة / إنستاباي',

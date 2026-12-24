@@ -27,6 +27,8 @@ interface OrderNotice {
   items: { name: string; sku?: string | null; quantity: number; price: number; sale_price?: number | null }[]
   discount: number
   couponCode: string | null
+  voucherCode?: string
+  voucherAmount?: number
   shippingFee: number
   total: number
 }
@@ -66,6 +68,7 @@ export async function notifyNewOrder(event: H3Event, settings: StoreSettings, or
       ${details([
         ...(order.discount > 0 ? [['الخصم', `${money(order.discount)}${order.couponCode ? ` (${order.couponCode})` : ''}`] as Row] : []),
         ['الشحن', order.shippingFee > 0 ? money(order.shippingFee) : 'مجاني'],
+        ...(order.voucherAmount ? [['مدفوع بقسيمة', `${money(order.voucherAmount)} (${order.voucherCode})`] as Row] : []),
       ])}
       <p style="font-size:18px;font-weight:bold;margin:12px 0 20px;">الإجمالي: ${money(order.total)}</p>
       ${button(`/admin/orders?open=${encodeURIComponent(String(order.id))}`, 'افتح الطلب في لوحة التحكم')}`),

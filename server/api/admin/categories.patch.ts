@@ -3,7 +3,7 @@ import { serverSupabaseServiceRole } from '#supabase/server'
 
 // Saves the categories' names and photos, their order, which are hidden, new ones, and their types
 // (subcategories), kept in store_settings next to the other settings.
-// Body: { categories, categoryList: [{ slug, hidden }], subcategories: { makeup: [{ value?, label, labelAr }], … },
+// Body: { categories, categoryList: [{ slug, hidden }], subcategories: { makeup: [{ value?, label, labelAr, alsoIn? }], … },
 //         moves: [{ from, to, value }] }.
 // A type without a value is new and gets one here; a type left out is removed, and its products
 // stay in their category without a type. A move takes a type and its products to another category.
@@ -30,6 +30,12 @@ export default defineEventHandler(async (event) => {
   const subcategories = onlyKnown(body.subcategories && typeof body.subcategories === 'object'
     ? { ...before.subcategories, ...sanitizeSubcategories(withValues(body.subcategories)) }
     : before.subcategories)
+  // A type can also show in other categories (alsoIn): forget the ones that were deleted.
+  for (const type of Object.values(subcategories).flatMap((types) => types ?? [])) {
+    const alsoIn = type.alsoIn?.filter((slug) => known.has(slug))
+    if (alsoIn?.length) type.alsoIn = alsoIn
+    else delete type.alsoIn
+  }
   const after = { ...before, categories, subcategories, categoryList }
 
   // Moves: [{ from, to, value }] for types that went to another category on the page.
@@ -50,12 +56,27 @@ export default defineEventHandler(async (event) => {
   }
 
   // Products of a moved type go with it (before the clean-up below, which would otherwise clear them).
-  let moved = 0
+  // All the products are found first: one move may fill a category that another one empties.
+  const movedIds: string[][] = []
   for (const m of moves) {
-    const { data, error: moveError } = await client.from('products').update({ category: m.to }).eq('category', m.from).eq('subcategory', m.value).select('id')
-    if (moveError) throw internalError(moveError)
-    moved += data?.length ?? 0
-    await logActivity(event, access.email, 'category.update', m.to, { changes: { subcategory_moved: { from: m.from, to: m.to, value: m.value, products: data?.length ?? 0 } } })
+    const ids: string[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error: findError } = await client.from('products').select('id').eq('category', m.from).eq('subcategory', m.value).order('id').range(from, from + 999)
+      if (findError) throw internalError(findError)
+      ids.push(...(data ?? []).map((p: { id: string }) => p.id))
+      if ((data ?? []).length < 1000) break
+    }
+    movedIds.push(ids)
+  }
+  let moved = 0
+  for (const [i, m] of moves.entries()) {
+    const ids = movedIds[i]!
+    for (let from = 0; from < ids.length; from += 100) {
+      const { error: moveError } = await client.from('products').update({ category: m.to }).in('id', ids.slice(from, from + 100))
+      if (moveError) throw internalError(moveError)
+    }
+    moved += ids.length
+    await logActivity(event, access.email, 'category.update', m.to, { changes: { subcategory_moved: { from: m.from, to: m.to, value: m.value, products: ids.length } } })
   }
 
   // Products of a removed type stay in their category, without a type.
@@ -70,7 +91,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // One log entry per category that changed (name, photo or types).
-  const names = (list: Subcategory[]) => list.map((s) => s.labelAr || s.label).join('، ') || null
+  const names = (list: Subcategory[]) => list.map((s) => (s.labelAr || s.label) + (s.alsoIn?.length ? ` (+ ${s.alsoIn.join(', ')})` : '')).join('، ') || null
   const columns = (settings: StoreSettings, slug: string) => {
     const c = settings.categories[slug]
     return { name: c?.nameAr || null, name_en: c?.nameEn || null, photo: c?.image || null, subcategories: names(subcategoriesFor(settings, slug)) }

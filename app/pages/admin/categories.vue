@@ -182,7 +182,8 @@
               <span class="text-xs text-stone-400">{{ $t('admin.categories.typesHint') }}</span>
             </div>
             <ul v-if="subs[cat.slug].length" class="space-y-2">
-              <li v-for="(sub, index) in subs[cat.slug]" :key="sub.key" class="flex items-center gap-2">
+              <li v-for="(sub, index) in subs[cat.slug]" :key="sub.key">
+                <div class="flex items-center gap-2">
                 <input
                   v-model="sub.labelAr"
                   type="text"
@@ -205,12 +206,25 @@
                 <span
                   v-if="sub.value"
                   class="adm-badge shrink-0 w-14 justify-center"
-                  :class="countOf(sub.origin, sub.value) ? 'bg-stone-100 text-stone-700' : 'bg-stone-50 text-stone-400'"
-                  :title="tc('admin.categories.typeCount', countOf(sub.origin, sub.value))"
+                  :class="typeCount(sub) ? 'bg-stone-100 text-stone-700' : 'bg-stone-50 text-stone-400'"
+                  :title="tc('admin.categories.typeCount', typeCount(sub))"
                 >
-                  {{ countOf(sub.origin, sub.value) }}
+                  {{ typeCount(sub) }}
                 </span>
                 <span v-else class="adm-badge shrink-0 w-14 justify-center bg-gold/10 text-gold">{{ $t('admin.categories.newType') }}</span>
+                <!-- Show it in other categories too; the choices open under the row. -->
+                <button
+                  v-if="list.length > 1"
+                  type="button"
+                  class="adm-icon-btn shrink-0"
+                  :class="sub.alsoIn.length ? 'text-gold' : ''"
+                  :aria-label="$t('admin.categories.alsoIn')"
+                  :title="$t('admin.categories.alsoIn')"
+                  :aria-expanded="openShare === sub.key"
+                  @click="openShare = openShare === sub.key ? null : sub.key"
+                >
+                  <Icon name="mdi:folder-multiple-plus-outline" class="text-lg" />
+                </button>
                 <!-- Move to another category: a narrow menu with an arrow icon on top of it. -->
                 <label
                   v-if="list.length > 1"
@@ -232,6 +246,21 @@
                 <button type="button" class="adm-icon-btn hover:text-red-600 shrink-0" :aria-label="$t('admin.categories.removeType')" :title="$t('admin.categories.removeType')" @click="removeSub(cat.slug, index)">
                   <Icon name="mdi:trash-can-outline" class="text-lg" />
                 </button>
+                </div>
+                <fieldset v-if="openShare === sub.key" class="mt-2 rounded-xl bg-stone-50 ring-1 ring-stone-200 p-3">
+                  <legend class="sr-only">{{ $t('admin.categories.alsoIn') }}</legend>
+                  <p class="text-xs font-medium text-stone-700">{{ $t('admin.categories.alsoIn') }}</p>
+                  <div class="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+                    <label v-for="other in list.filter((c) => c.slug !== cat.slug)" :key="other.slug" class="inline-flex items-center gap-2 text-sm text-stone-700 cursor-pointer">
+                      <input v-model="sub.alsoIn" type="checkbox" :value="other.slug" class="w-4 h-4 accent-gold" />
+                      {{ nameOf(other.slug) }}
+                    </label>
+                  </div>
+                  <p class="adm-hint">{{ $t('admin.categories.alsoInHint') }}</p>
+                </fieldset>
+                <p v-else-if="sub.alsoIn.length" class="mt-1 text-xs text-gold">
+                  {{ $t('admin.categories.alsoInList', { names: sub.alsoIn.map(nameOf).join(isAr ? '، ' : ', ') }) }}
+                </p>
               </li>
             </ul>
             <p v-else class="text-xs text-stone-500">{{ $t('admin.categories.noTypes') }}</p>
@@ -239,6 +268,18 @@
               <Icon name="mdi:plus" class="text-base" />
               {{ $t('admin.categories.addType') }}
             </button>
+            <!-- Types of other categories that show here too; edited in their own category. -->
+            <div v-if="sharedInto(cat.slug).length" class="mt-3">
+              <p class="text-xs text-stone-500 mb-2">{{ $t('admin.categories.sharedHere') }}</p>
+              <ul class="flex flex-wrap gap-2">
+                <li v-for="{ sub, from } in sharedInto(cat.slug)" :key="sub.key" class="adm-badge bg-gold/10 text-gold gap-1">
+                  {{ (isAr ? sub.labelAr || sub.label : sub.label || sub.labelAr) }} ({{ nameOf(from) }})
+                  <button type="button" class="inline-flex hover:text-red-600" :aria-label="$t('admin.categories.stopSharing')" :title="$t('admin.categories.stopSharing')" @click="unshare(sub, cat.slug)">
+                    <Icon name="mdi:close" class="text-sm" />
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
@@ -291,20 +332,24 @@ function formFrom(categories, slugs) {
 }
 
 // Each category's types; `key` only tells the rows apart here, `value` is empty for a new one,
-// `origin` is the category it's saved in (a type moved on this page takes its products along).
+// `origin` is the category it's saved in (a type moved on this page takes its products along),
+// `alsoIn` the other categories that show it too, `merged` the categories whose type with the same
+// address was moved into this one.
 let subKey = 0
 function subsFrom(subcategories, slugs) {
   return Object.fromEntries(slugs.map((slug) => [
     slug,
-    (subcategories?.[slug] ?? []).map((sub) => ({ key: ++subKey, value: sub.value ?? '', label: sub.label ?? '', labelAr: sub.labelAr ?? '', origin: sub.origin ?? slug })),
+    (subcategories?.[slug] ?? []).map((sub) => ({ key: ++subKey, value: sub.value ?? '', label: sub.label ?? '', labelAr: sub.labelAr ?? '', alsoIn: [...(sub.alsoIn ?? [])], merged: [], origin: sub.origin ?? slug })),
   ]))
 }
 const subsPayload = () => Object.fromEntries(Object.entries(subs.value).map(([slug, rows]) => [
   slug,
-  rows.map(({ key: _key, origin: _origin, ...sub }) => sub),
+  rows.map(({ key: _key, origin: _origin, merged: _merged, ...sub }) => sub),
 ]))
+// The categories a type's products are saved in now.
+const sourcesOf = (sub) => [...new Set([sub.origin, ...sub.merged])]
 const movesPayload = () => Object.entries(subs.value).flatMap(([slug, rows]) =>
-  rows.filter((sub) => sub.value && sub.origin !== slug).map((sub) => ({ from: sub.origin, to: slug, value: sub.value })))
+  rows.filter((sub) => sub.value).flatMap((sub) => sourcesOf(sub).filter((from) => from !== slug).map((from) => ({ from, to: slug, value: sub.value }))))
 const listPayload = () => list.value.map(({ slug, hidden }) => ({ slug, hidden }))
 
 const list = ref(listFrom(data.value?.categoryList))
@@ -331,26 +376,41 @@ function loadFrom(value) {
 watch(data, loadFrom)
 
 const countOf = (slug, value) => counts.value?.[slug]?.[value] ?? 0
+const typeCount = (sub) => sourcesOf(sub).reduce((sum, slug) => sum + countOf(slug, sub.value), 0)
 const categoryCount = (slug) => categoryCounts.value?.[slug] ?? 0
 
 function addSub(slug) {
-  subs.value[slug].push({ key: ++subKey, value: '', label: '', labelAr: '', origin: slug })
+  subs.value[slug].push({ key: ++subKey, value: '', label: '', labelAr: '', alsoIn: [], merged: [], origin: slug })
 }
 
-// A type moved to another category; one with the same address there already takes it in.
+const openShare = ref(null) // key of the type whose "show it in" choices are open
+const sharedInto = (slug) => Object.entries(subs.value).flatMap(([from, rows]) =>
+  (from === slug ? [] : rows.filter((sub) => sub.alsoIn.includes(slug)).map((sub) => ({ sub, from }))))
+function unshare(sub, slug) {
+  sub.alsoIn = sub.alsoIn.filter((other) => other !== slug)
+}
+
+// A type moved to another category; one with the same address there takes it in, with its products.
 function moveSub(from, index, event) {
   const to = event.target.value
   event.target.value = ''
   if (!to || to === from) return
   const [sub] = subs.value[from].splice(index, 1)
-  if (!(sub.value && subs.value[to].some((s) => s.value === sub.value))) subs.value[to].push(sub)
+  unshare(sub, to)
+  const same = sub.value && subs.value[to].find((s) => s.value === sub.value)
+  if (same) {
+    same.merged = [...new Set([...same.merged, ...sourcesOf(sub)])]
+    same.alsoIn = [...new Set([...same.alsoIn, ...sub.alsoIn])]
+  } else {
+    subs.value[to].push(sub)
+  }
   toast.show(t('admin.categories.typeMovedText', { name: nameOf(to) }))
 }
 
 // A type with products asks first: they stay in the category, without a type, once saved.
 async function removeSub(slug, index) {
   const sub = subs.value[slug][index]
-  const count = sub.value ? countOf(sub.origin, sub.value) : 0
+  const count = sub.value ? typeCount(sub) : 0
   if (count) {
     const ok = await confirm({
       title: t('admin.categories.removeTypeTitle', { name: sub.labelAr || sub.label }),
@@ -392,7 +452,7 @@ function addCategory() {
 async function deleteCategory(index) {
   const cat = list.value[index]
   if (categoryCount(cat.slug) > 0) return
-  if (subs.value[cat.slug].some((sub) => sub.value && countOf(sub.origin, sub.value))) {
+  if (subs.value[cat.slug].some((sub) => sub.value && typeCount(sub))) {
     toast.error(t('admin.errors.categoryNotEmpty'))
     return
   }
@@ -409,6 +469,7 @@ async function deleteCategory(index) {
   const without = (record) => Object.fromEntries(Object.entries(record).filter(([slug]) => slug !== cat.slug))
   form.value = without(form.value)
   subs.value = without(subs.value)
+  for (const { sub } of sharedInto(cat.slug)) unshare(sub, cat.slug)
 }
 
 const isSaving = ref(false)

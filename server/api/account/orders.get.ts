@@ -11,7 +11,8 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await client
     .from('orders')
-    .select('order_number, status, total, discount, shipping_fee, items, payment_method, created_at, phone, governorate, address')
+    // '*' so this still works before supabase_add_purchase_vouchers.sql adds voucher_amount.
+    .select('*')
     .eq('user_id', customer.sub)
     .order('created_at', { ascending: false })
     .limit(limit)
@@ -20,5 +21,20 @@ export default defineEventHandler(async (event) => {
     throw internalError(error)
   }
 
-  return { orders: data ?? [] }
+  return {
+    orders: (data ?? []).map((o) => ({
+      order_number: o.order_number,
+      status: o.status,
+      total: o.total,
+      discount: o.discount,
+      shipping_fee: o.shipping_fee,
+      voucher_amount: o.voucher_amount ?? 0,
+      items: o.items,
+      payment_method: o.payment_method,
+      created_at: o.created_at,
+      phone: o.phone,
+      governorate: o.governorate,
+      address: o.address,
+    })),
+  }
 })

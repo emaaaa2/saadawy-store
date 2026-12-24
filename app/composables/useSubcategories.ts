@@ -4,3 +4,9 @@ export function useSubcategories() {
   const settings = useStoreSettings()
   return (category: string | null | undefined) => subcategoriesFor(settings.value, category)
 }
+
+// The same for the store's menus and category page: also the types shown there from other categories.
+export function useStoreSubcategories() {
+  const settings = useStoreSettings()
+  return (category: string | null | undefined) => storeSubcategoriesFor(settings.value, category)
+}

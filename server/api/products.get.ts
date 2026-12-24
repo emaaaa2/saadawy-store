@@ -14,6 +14,8 @@ export default defineEventHandler(async (event) => {
   const from = (page - 1) * limit
   const to = from + limit - 1
 
+  const settings = await getStoreSettings(event)
+
   function buildQuery(englishNames = true) {
     // Only products with a photo (see storeVisibility.ts); the rest stay in the dashboard.
     let dbQuery = client
@@ -40,10 +42,8 @@ export default defineEventHandler(async (event) => {
     if (sort !== 'mix') dbQuery = dbQuery.order('id', { ascending: true })
 
     if (category) {
-      dbQuery = dbQuery.eq('category', category)
-    }
-
-    if (subcategory) {
+      dbQuery = inStoreCategory(dbQuery, settings, category, subcategory)
+    } else if (subcategory) {
       dbQuery = dbQuery.eq('subcategory', subcategory)
     }
 

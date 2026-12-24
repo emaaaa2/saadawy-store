@@ -112,7 +112,7 @@ const currentPage = ref(1)
 const searchQuery = ref('')
 const sortBy = ref('newest')
 const subcategory = ref(typeof route.query.subcategory === 'string' ? route.query.subcategory : '')
-const subcategoriesOf = useSubcategories()
+const subcategoriesOf = useStoreSubcategories()
 const subcategoryOptions = computed(() => subcategoriesOf(categorySlug.value))
 
 watch(categorySlug, () => {

@@ -8,6 +8,7 @@ const LIMITS = {
   order: [[6, 10 * 60], [20, 24 * 60 * 60]],
   payment: [[10, 10 * 60]],
   coupon: [[20, 10 * 60]],
+  voucher: [[20, 10 * 60]],
   track: [[20, 10 * 60]],
   paymentProof: [[10, 10 * 60]],
   review: [[5, 60 * 60]],

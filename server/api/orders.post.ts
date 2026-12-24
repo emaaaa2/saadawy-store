@@ -149,6 +149,9 @@ export default defineEventHandler(async (event) => {
     couponRow = coupon
   }
 
+  // A purchase voucher from the shop pays like money: after the coupon, and for the delivery fee too.
+  const voucher = body.voucherCode ? await findUsableVoucher(client, body.voucherCode) : null
+
   const governorate = typeof body.governorate === 'string' ? body.governorate.trim() : ''
   if (!governorate) {
     throw customerError(400, 'governorate', 'Governorate is required')
@@ -162,7 +165,8 @@ export default defineEventHandler(async (event) => {
 
   const afterDiscount = Math.max(0, subtotal - discount)
   const shippingFee = calculateShipping(governorate, afterDiscount, shippingSettingsFrom(shippingSettings), shippingArea)
-  const total = afterDiscount + shippingFee
+  const voucherAmount = voucher ? voucherPays(voucher.amount, afterDiscount + shippingFee) : 0
+  const total = Math.round((afterDiscount + shippingFee - voucherAmount) * 100) / 100
 
   // Free stock held by card orders nobody paid for, so it can be sold again.
   await cancelExpiredUnpaidOrders(event, { force: true })
@@ -234,6 +238,8 @@ export default defineEventHandler(async (event) => {
         discount,
         shipping_fee: shippingFee,
         coupon_code: couponCode,
+        // Saving the order takes the voucher in the same step (supabase_add_purchase_vouchers.sql).
+        ...(voucher ? { voucher_code: voucher.code, voucher_amount: voucherAmount } : {}),
         status,
         ...(customer?.sub ? { user_id: customer.sub } : {})
       })
@@ -250,6 +256,9 @@ export default defineEventHandler(async (event) => {
     }
     if (error) {
       await undo()
+      if (voucher && isVoucherUnavailable(error)) {
+        throw customerError(409, 'voucherUsed', 'This voucher has already been used')
+      }
       throw internalError(error)
     }
     orderNumber = candidate
@@ -274,6 +283,8 @@ export default defineEventHandler(async (event) => {
     items: verifiedItems,
     discount,
     couponCode,
+    voucherCode: voucher?.code,
+    voucherAmount,
     shippingFee,
     total,
   }))
@@ -283,6 +294,7 @@ export default defineEventHandler(async (event) => {
       order_number: orderNumber,
       customer_name: customerName,
       address,
+      voucher_amount: voucherAmount,
       total
     }
   }

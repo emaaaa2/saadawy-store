@@ -15,13 +15,14 @@ const WITH_VARIANTS = `${FIELDS}, has_variants`
 export default defineCachedEventHandler(async (event) => {
   const client = serverSupabaseServiceRole(event)
   // One row per category the store shows, in the order set in Dashboard → الأقسام.
-  const SECTIONS = visibleCategoriesOf(await getStoreSettings(event)).map((c) => c.slug)
+  const settings = await getStoreSettings(event)
+  const SECTIONS = visibleCategoriesOf(settings).map((c) => c.slug)
   const load = (fields: string) => {
     const shelf = () => client.from('products').select(fields).or(SHOWN_IN_STORE).gt('stock', 0).order('created_at', { ascending: false })
     return Promise.all([
       shelf().not('sale_price', 'is', null).limit(60),
       shelf().limit(16),
-      ...SECTIONS.map((category) => shelf().eq('category', category).limit(PER_SHELF)),
+      ...SECTIONS.map((category) => inStoreCategory(shelf(), settings, category).limit(PER_SHELF)),
     ])
   }
 

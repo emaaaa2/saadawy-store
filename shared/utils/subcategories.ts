@@ -1,7 +1,8 @@
 // The types inside each category (e.g. Makeup → Lips). `value` is what products store and what the
 // store's links use; `label` is English, `labelAr` Arabic (useLang().subcategoryLabel()).
 // These are the defaults: Dashboard → Categories can add, rename and remove them (store settings).
-export interface Subcategory { value: string; label: string; labelAr: string }
+// `alsoIn`: other categories that show this type too, with its products (they stay in their own category).
+export interface Subcategory { value: string; label: string; labelAr: string; alsoIn?: string[] }
 
 export const DEFAULT_SUBCATEGORIES: Record<string, Subcategory[]> = {
   skincare: [
@@ -64,6 +65,22 @@ export const MAX_SUBCATEGORIES = 40
 export function subcategoriesFor(settings: { subcategories?: Record<string, Subcategory[] | undefined> } | null | undefined, category: string | null | undefined): Subcategory[] {
   if (!category) return []
   return settings?.subcategories?.[category] ?? DEFAULT_SUBCATEGORIES[category] ?? []
+}
+
+/**
+ * Types of other categories that this one shows too. `value` is "category.type" so it never mixes with
+ * one of this category's own types; `category` and `type` are where its products are.
+ */
+export function sharedSubcategoriesFor(settings: { subcategories?: Record<string, Subcategory[] | undefined> } | null | undefined, category: string | null | undefined) {
+  if (!category) return []
+  return Object.entries(settings?.subcategories ?? {}).flatMap(([from, list]) => (from === category ? [] : list ?? [])
+    .filter((s) => s.alsoIn?.includes(category))
+    .map((s) => ({ value: `${from}.${s.value}`, label: s.label, labelAr: s.labelAr, category: from, type: s.value })))
+}
+
+/** The types a category shows on the store: its own, then the ones from other categories. */
+export function storeSubcategoriesFor(settings: { subcategories?: Record<string, Subcategory[] | undefined> } | null | undefined, category: string | null | undefined): Subcategory[] {
+  return [...subcategoriesFor(settings, category), ...sharedSubcategoriesFor(settings, category)]
 }
 
 /** Lower-case letters, digits and dashes, from an English name ("Lip Oils & Balms" → "lip-oils-balms"). */
