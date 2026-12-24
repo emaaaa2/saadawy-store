@@ -31,23 +31,19 @@
   fill: var(--gift-star, currentColor);
 }
 
-/* One 5-second round shared by the box, its lid and the star. */
-.gift,
-.gift-lid,
-.gift-star {
-  animation: 5s ease-in-out 1.5s infinite both;
-}
+/* One 5-second round shared by the box, its lid and the star. Keep the name inside "animation":
+   the build's CSS minifier turns a nameless one into "animation: none". */
 .gift {
   transform-origin: 50% 85%;
-  animation-name: gift-shake;
+  animation: gift-shake 5s ease-in-out 1.5s infinite both;
 }
 .gift-lid {
   transform-origin: 21px 11.3px;
-  animation-name: gift-lid;
+  animation: gift-lid 5s ease-in-out 1.5s infinite both;
 }
 .gift-star {
   transform-origin: 10px 9.5px;
-  animation-name: gift-star;
+  animation: gift-star 5s ease-in-out 1.5s infinite both;
 }
 @keyframes gift-shake {
   0%, 12%, 100% { transform: rotate(0); }
