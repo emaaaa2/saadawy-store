@@ -10,7 +10,7 @@
         <NuxtLink to="/gifts" class="flex flex-col md:flex-row items-center gap-5 md:gap-8 min-w-0">
           <div class="flex flex-row items-center gap-4 sm:gap-5 text-start">
             <div class="w-12 h-12 sm:w-16 sm:h-16 shrink-0 rounded-full bg-gold flex items-center justify-center">
-              <Icon name="mdi:gift-outline" class="text-2xl sm:text-4xl text-white" />
+              <GiftBoxIcon class="w-7 h-7 sm:w-9 sm:h-9 text-white" style="--gift-fill: #b08d57" />
             </div>
             <div>
               <p class="hidden sm:block text-xs font-bold text-gold uppercase tracking-widest mb-1">{{ $t('home.gifts.eyebrow') }}</p>

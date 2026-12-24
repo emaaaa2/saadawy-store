@@ -4,11 +4,10 @@
       <div
         v-if="toast.isVisible"
         role="status"
-        class="fixed left-1/2 -translate-x-1/2 z-[150] w-max max-w-[calc(100vw-2rem)] sm:max-w-md text-beige pl-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium transition-[bottom] duration-200"
+        class="above-bars fixed left-1/2 -translate-x-1/2 z-[150] w-max max-w-[calc(100vw-2rem)] sm:max-w-md text-beige pl-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium transition-[bottom] duration-200"
         :class="[
           toast.type === 'error' ? 'bg-red-700' : 'bg-olive',
           toast.action ? 'pr-2' : 'pr-5',
-          ctaVisible ? 'bottom-24 md:bottom-6' : 'bottom-6',
         ]"
       >
         <Icon
@@ -42,8 +41,6 @@ const text = computed(() => {
   // A cart line also shows its colour ("… – أحمر 05").
   return t(message.key, product ? { ...params, name: cartItemName(product) } : params)
 })
-// Set by the product page while its fixed Add to Cart bar is showing on phones.
-const ctaVisible = useState('mobile-cta-visible', () => false)
 
 function openCart() {
   toast.hide()

@@ -5,7 +5,7 @@
         <div class="absolute inset-0 bg-black/50" @click="cartUI.close()"></div>
 
         <div
-          class="absolute top-0 end-0 h-full w-full sm:w-96 bg-surface flex flex-col shadow-xl"
+          class="absolute top-0 end-0 h-full w-full sm:w-96 bg-surface flex flex-col shadow-xl pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
         >
           <div
             class="flex items-center justify-between p-4 border-b border-ink/10"

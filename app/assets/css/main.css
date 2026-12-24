@@ -62,6 +62,46 @@ html[lang="ar"] .font-body {
   font-family: 'Alexandria', ui-sans-serif, system-ui, sans-serif;
 }
 
+/* The store's fixed bars (classes set in app/layouts/default.vue). Anything fixed to the bottom of
+   the screen uses these heights to sit above the phone's bottom bar and Add to Cart bar. */
+:root {
+  --tabbar-h: 0px;
+  --cta-h: 0px;
+}
+@media (max-width: 1023.98px) {
+  html.has-tabbar {
+    --tabbar-h: calc(3.625rem + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 767.98px) {
+  html.has-cta {
+    --cta-h: 4.5rem;
+  }
+}
+
+/* Scrolling to a section or a field stops clear of the fixed header and bottom bars. */
+html.store-page {
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(1rem + var(--tabbar-h) + var(--cta-h));
+}
+@media (min-width: 1024px) {
+  html.store-page {
+    scroll-padding-top: 9.5rem;
+  }
+}
+
+.store-shell {
+  padding-bottom: calc(var(--tabbar-h) + var(--cta-h));
+  /* The notch, when the phone is turned sideways. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Floating buttons and messages. */
+.above-bars {
+  bottom: calc(1.5rem + var(--tabbar-h) + var(--cta-h));
+}
+
 .fade-in-hidden {
   opacity: 0;
   transform: translateY(50px);

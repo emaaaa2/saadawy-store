@@ -18,6 +18,15 @@ export default {
   showAllResults: 'عرض كل نتائج "{query}"',
   clearSearch: 'مسح البحث',
   closeSearch: 'إغلاق البحث',
+  // The phone's bottom bar: short words.
+  tabs: {
+    label: 'القائمة السفلية',
+    home: 'الرئيسية',
+    categories: 'الأقسام',
+    wishlist: 'المفضلة',
+    cart: 'السلة',
+    account: 'حسابي',
+  },
   footer: {
     about: 'متجر لايف ستايل بيقدملك تشكيلة مختارة بعناية من مستلزمات الجمال والحياة اليومية: مكياج، عطور، عناية بالبشرة والشعر، إكسسوارات، شنط، ومستلزمات البيت.',
     shop: 'تسوق',

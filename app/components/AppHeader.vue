@@ -1,13 +1,27 @@
 <template>
-  <header class="bg-surface relative overflow-visible border-b border-ink/10">
-    <div class="px-4 sm:px-6">
+  <!-- Scrolling past this mark (60px down) is what makes the header smaller on computers. -->
+  <div class="relative h-0 [overflow-anchor:none]" aria-hidden="true">
+    <span ref="scrollMark" class="absolute top-[60px] w-px h-px" />
+  </div>
+
+  <!-- Stays at the top while scrolling. Above the page and its floating buttons, below the phone's
+       bottom bar (z-70), the cart (z-100) and the popups. -->
+  <header
+    ref="headerEl"
+    class="bg-surface sticky top-0 z-[60] border-b border-ink/10 transition-shadow duration-200"
+    :class="{ 'shadow-md': isScrolled }"
+  >
+    <!-- On phones this row stays bright above the menu's dark backdrop (it has the close button). -->
+    <div class="px-4 sm:px-6 max-lg:relative max-lg:z-[45] max-lg:bg-surface">
       <div
-        class="max-w-6xl mx-auto py-3 min-h-[124px] grid grid-cols-[1fr_auto_1fr] items-center gap-4"
+        class="max-w-6xl mx-auto h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-4 transition-[height] duration-200"
+        :class="isScrolled ? 'lg:h-16' : 'lg:h-[124px]'"
       >
         <div class="flex items-center gap-2.5 sm:gap-5 text-ink">
           <button
             class="lg:hidden hover:text-gold transition"
             :aria-label="$t('common.menu')"
+            :aria-expanded="isMenuOpen"
             @click="isMenuOpen = !isMenuOpen"
           >
             <Icon
@@ -39,12 +53,14 @@
             <img
               src="/logo-trimmed.svg"
               :alt="$t('common.storeName')"
-              class="h-16 lg:h-24 w-auto max-w-none dark:hidden"
+              class="h-12 w-auto max-w-none transition-[height] duration-200 dark:hidden"
+              :class="isScrolled ? 'lg:h-14' : 'lg:h-24'"
             />
             <img
               src="/logo-trimmed-beige.svg"
               :alt="$t('common.storeName')"
-              class="h-16 lg:h-24 w-auto max-w-none hidden dark:block"
+              class="h-12 w-auto max-w-none transition-[height] duration-200 hidden dark:block"
+              :class="isScrolled ? 'lg:h-14' : 'lg:h-24'"
             />
           </NuxtLink>
         </div>
@@ -130,7 +146,7 @@
     </Transition>
 
     <Transition name="search-drop">
-      <div v-if="searchOpen" class="absolute inset-x-0 top-full bg-surface z-50">
+      <div v-if="searchOpen" class="absolute inset-x-0 top-full bg-surface z-50 max-h-[calc(100vh-200px)] overflow-y-auto overscroll-contain">
         <div class="max-w-4xl mx-auto px-6 py-6">
           <div class="flex items-center gap-3">
             <Icon name="mdi:magnify" class="text-xl text-ink/40 shrink-0" />
@@ -224,9 +240,12 @@
 
     <CategoryNav />
 
+    <!-- The phone menu opens over the page and scrolls on its own, as the header doesn't move. -->
+    <div v-if="isMenuOpen" class="lg:hidden fixed inset-0 bg-black/30 z-40" @click="isMenuOpen = false" />
     <div
       v-if="isMenuOpen"
-      class="lg:hidden px-6 pb-6 pt-4 border-t border-ink/10 text-ink bg-surface shadow-lg"
+      class="phone-menu lg:hidden absolute inset-x-0 top-full z-50 overflow-y-auto overscroll-contain px-6 pb-6 pt-4 border-t border-ink/10 text-ink bg-surface shadow-lg"
+      :style="{ '--menu-top': `${menuTop}px` }"
     >
       <div
         class="flex items-center gap-2 bg-page rounded-full px-4 py-2.5 mb-4"
@@ -285,10 +304,44 @@
       </div>
     </div>
   </header>
+  <!-- Gives back the height the header loses when it gets smaller, so the page doesn't jump. -->
+  <div class="hidden lg:block transition-[height] duration-200 [overflow-anchor:none]" :class="isScrolled ? 'h-[60px]' : 'h-0'" aria-hidden="true" />
 </template>
 
 <script setup>
-const isMenuOpen = ref(false);
+// Also opened by "Categories" in the phone's bottom bar (StoreTabBar.vue).
+const isMenuOpen = useState("store-menu-open", () => false);
+const route = useRoute();
+watch(() => route.fullPath, () => { isMenuOpen.value = false; });
+
+const headerEl = ref(null);
+const scrollMark = ref(null);
+const isScrolled = ref(false);
+let scrollObserver = null;
+
+// Where the menu starts on the screen (lower while the cart reminder shows above the header).
+const menuTop = ref(65);
+watch(isMenuOpen, (open) => {
+  if (open && headerEl.value) menuTop.value = Math.round(headerEl.value.getBoundingClientRect().bottom);
+});
+
+function onKeydown(event) {
+  if (event.key === "Escape") isMenuOpen.value = false;
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onKeydown);
+  scrollObserver = new IntersectionObserver(([entry]) => {
+    isScrolled.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+  });
+  scrollObserver.observe(scrollMark.value);
+});
+onUnmounted(() => {
+  window.removeEventListener("keydown", onKeydown);
+  scrollObserver?.disconnect();
+  isMenuOpen.value = false;
+});
+
 const cartUI = useCartUIStore();
 const cart = useCartStore();
 const wishlist = useWishlistStore();
@@ -358,6 +411,12 @@ function handleMobileSearch() {
 </script>
 
 <style scoped>
+/* What's left of the screen under the header and above the bottom bar. */
+.phone-menu {
+  max-height: calc(100vh - var(--menu-top) - var(--tabbar-h));
+  max-height: calc(100dvh - var(--menu-top) - var(--tabbar-h));
+}
+
 .search-drop-enter-active,
 .search-drop-leave-active {
   transition:

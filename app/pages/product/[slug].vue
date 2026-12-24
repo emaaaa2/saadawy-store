@@ -263,7 +263,7 @@
     <Transition name="cta-slide">
       <div
         v-if="product && showStickyCta"
-        class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-surface/95 backdrop-blur border-t border-ink/10 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        class="md:hidden fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 bg-surface/95 backdrop-blur border-t border-ink/10 shadow-[0_-6px_20px_rgba(0,0,0,0.06)] px-4 py-3"
       >
         <div class="flex items-center gap-3">
           <div class="min-w-0 flex-1">
@@ -500,7 +500,8 @@ watch(mainCta, (element) => {
   if (!element || !import.meta.client) return
   ctaObserver = new IntersectionObserver(([entry]) => {
     showStickyCta.value = !entry.isIntersecting
-  })
+    // Behind the phone's fixed header or bottom bar counts as off screen.
+  }, { rootMargin: '-64px 0px -58px 0px' })
   ctaObserver.observe(element)
 }, { flush: 'post' })
 

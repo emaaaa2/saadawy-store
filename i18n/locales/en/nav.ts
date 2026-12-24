@@ -18,6 +18,15 @@ export default {
   showAllResults: 'Show all results for "{query}"',
   clearSearch: 'Clear search',
   closeSearch: 'Close search',
+  // The phone's bottom bar: short words.
+  tabs: {
+    label: 'Quick navigation',
+    home: 'Home',
+    categories: 'Categories',
+    wishlist: 'Wishlist',
+    cart: 'Cart',
+    account: 'Account',
+  },
   footer: {
     about: 'A lifestyle retail store offering a carefully selected range of beauty and everyday essentials — cosmetics, perfumes, skincare, haircare, accessories, handbags, and home.',
     shop: 'Shop',
